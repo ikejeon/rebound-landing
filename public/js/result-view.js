@@ -1,5 +1,5 @@
 /** Shows what a check found: the answer, the reasons for it, and the label with its marks. */
-import { h, listed, plural } from './dom.js';
+import { fill, h, listed, plural } from './dom.js';
 
 /** Why an entry was found. `own` is for people who check against a list of their own. */
 export function reason({ how, avoided, meant, one, many }, own) {
@@ -24,20 +24,17 @@ export function reason({ how, avoided, meant, one, many }, own) {
   }
 }
 
-/**
- * The kind of answer: `avoid`, `check`, `partial` when something could not be compared, or `clear`.
- * A studio hears about unclear names on its list in the builder; its clients can't change them.
- */
-export function verdictOf({ found, unread, unknown, broad }, own) {
+/** The kind of answer: `avoid`, `check`, `partial` when something could not be compared, or `clear`. */
+export function verdictOf({ found, unread, unknown, broad }) {
   if (found.some((entry) => entry.kind === 'avoid')) return 'avoid';
   if (found.length) return 'check';
-  return unread.length || broad.length || (own && unknown.length) ? 'partial' : 'clear';
+  return unread.length || broad.length || unknown.length ? 'partial' : 'clear';
 }
 
 export function headline(summary, own) {
   const { found, unread, unknown, broad } = summary;
   const what = own ? 'you avoid' : 'on the list';
-  switch (verdictOf(summary, own)) {
+  switch (verdictOf(summary)) {
     case 'avoid':
       return `Has ${plural(found.filter((entry) => entry.kind === 'avoid').length, 'ingredient')} ${what}`;
     case 'check':
@@ -45,8 +42,8 @@ export function headline(summary, own) {
     case 'partial':
       if (unread.length)
         return `Nothing ${what} found, but ${plural(unread.length, 'name')} couldn’t be read`;
-      return own && unknown.length
-        ? `Nothing found, but ${plural(unknown.length, 'name')} on your list couldn’t be checked`
+      return unknown.length
+        ? `Nothing found, but ${plural(unknown.length, 'name')} on ${own ? 'your' : 'the'} list couldn’t be compared`
         : `Nothing ${what} found by name`;
     default:
       return `Nothing ${what} found`;
@@ -56,12 +53,13 @@ export function headline(summary, own) {
 /**
  * Fills `section` with the summary of a check. `listSize` is how many names it was compared with,
  * `notes` holds what a studio says about names on its list, `onCorrect` replaces a misread name,
- * `actions` are shown below the answer, and `move` brings it into view.
+ * `actions` are shown below the answer, `studio` is whose list it is, and `move` brings the answer
+ * into view.
  */
 export function showResult(section, summary, options) {
-  const { own = false, listSize, notes = new Map(), onCorrect, actions = [], move = true } = options;
+  const { own = false, studio = 'the studio', listSize, notes = new Map(), onCorrect, actions = [], move = true } = options;
   const { found, unread, unknown, broad, label } = summary;
-  const kind = verdictOf(summary, own);
+  const kind = verdictOf(summary);
 
   const answer = h(
     'div',
@@ -113,12 +111,11 @@ export function showResult(section, summary, options) {
     ),
   ];
   const missing =
-    own &&
     unknown.length > 0 &&
     h(
       'p',
       { class: 'caveat' },
-      `Labels don’t use ${listed(unknown)}, so ${unknown.length === 1 ? 'it' : 'they'} couldn’t be checked. Try the name printed on a product.`,
+      `We don’t know ${listed(unknown, 5)} from labels, so we only looked for the same words. ${own ? 'Try the name printed on a product.' : `Ask ${studio} what to look for.`}`,
     );
   const wide =
     broad.length > 0 &&
@@ -132,7 +129,8 @@ export function showResult(section, summary, options) {
     { class: 'small caveat' },
     'This compares names only. It can’t tell how your skin will react, and brands change what they put in, so check the package you buy.',
   );
-  section.replaceChildren(
+  fill(
+    section,
     h(
       'div',
       { class: 'side' },

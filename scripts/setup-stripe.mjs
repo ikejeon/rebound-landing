@@ -3,6 +3,9 @@
  * the site needs from it. Running it again changes only what is missing or out of date.
  *
  *   STRIPE_SECRET_KEY=sk_test_… node scripts/setup-stripe.mjs https://rebound-ai.com
+ *
+ * When the payment links lead to another site already, it stops. `--move` after the address makes
+ * them lead to this one.
  */
 import { fileURLToPath } from 'node:url';
 import { PLAN } from '../public/js/plan.js';
@@ -41,8 +44,21 @@ function api(key, base = 'https://api.stripe.com') {
   };
 }
 
-/** Returns the values for the site's environment. `stripe` is the function that `api` returns. */
-export async function setUp(stripe, site) {
+/**
+ * Returns the values for the site's environment. `stripe` is the function that `api` returns.
+ * `move` allows changing payment links that lead to another site.
+ */
+export async function setUp(stripe, site, { move = false } = {}) {
+  const { data: links } = await stripe('GET', 'payment_links', { active: true, limit: 100 });
+  const ours = links.filter(({ metadata }) => metadata?.rebound?.startsWith(`${PRODUCT}_`));
+  const other = ours
+    .map((link) => link.after_completion?.redirect?.url)
+    .find((url) => url && new URL(url).origin !== site);
+  if (other && !move)
+    throw new Error(
+      `The payment links in this account lead to ${new URL(other).origin}. To make them lead to ${site}, run this again with --move.`,
+    );
+
   if (!(await stripe('GET', `products/${PRODUCT}`)))
     await stripe('POST', 'products', {
       id: PRODUCT,
@@ -52,7 +68,6 @@ export async function setUp(stripe, site) {
     });
 
   const paid = `${site}/studio/edit/?paid=1`;
-  const { data: links } = await stripe('GET', 'payment_links', { active: true, limit: 100 });
   const link = async (interval, dollars) => {
     const name = `${PRODUCT}_${interval}_${dollars}`;
     const { data: prices } = await stripe('GET', 'prices', { lookup_keys: [name], active: true });
@@ -65,9 +80,15 @@ export async function setUp(stripe, site) {
         recurring: { interval },
         tax_behavior: 'exclusive',
         lookup_key: name,
+        // In case that an archived price still has it.
+        transfer_lookup_key: true,
       }));
     const after = { type: 'redirect', redirect: { url: paid } };
-    const known = links.find(({ metadata }) => metadata?.rebound === name);
+    const known = ours.find(({ metadata }) => metadata.rebound === name);
+    // Links with an earlier price would go on selling at it.
+    for (const { id, metadata } of ours)
+      if (metadata.rebound.startsWith(`${PRODUCT}_${interval}_`) && metadata.rebound !== name)
+        await stripe('POST', `payment_links/${id}`, { active: false });
     if (known && known.after_completion?.redirect?.url !== paid)
       await stripe('POST', `payment_links/${known.id}`, { after_completion: after });
     return (
@@ -108,8 +129,9 @@ export async function setUp(stripe, site) {
   const url = `${site}/api/stripe`;
   const { data: hooks } = await stripe('GET', 'webhook_endpoints', { limit: 100 });
   const known = hooks.find((hook) => hook.url === url);
-  if (known && EVENTS.some((event) => !known.enabled_events.includes(event)))
-    await stripe('POST', `webhook_endpoints/${known.id}`, { enabled_events: EVENTS });
+  // Stripe turns a webhook off when the site has not answered for days.
+  if (known && (known.status === 'disabled' || EVENTS.some((event) => !known.enabled_events.includes(event))))
+    await stripe('POST', `webhook_endpoints/${known.id}`, { enabled_events: EVENTS, disabled: false });
   const hook = known ?? (await stripe('POST', 'webhook_endpoints', { url, enabled_events: EVENTS }));
 
   return {
@@ -125,12 +147,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const key = process.env.STRIPE_SECRET_KEY;
   const site = process.argv[2]?.replace(/\/+$/, '');
   if (!key || !/^https:\/\/[^/]+$/.test(site ?? '')) {
-    console.error('Usage: STRIPE_SECRET_KEY=sk_… node scripts/setup-stripe.mjs https://your-site');
+    console.error('Usage: STRIPE_SECRET_KEY=sk_… node scripts/setup-stripe.mjs https://your-site [--move]');
     process.exit(1);
   }
   const { STRIPE_WEBHOOK_SECRET: secret, ...links } = await setUp(
     api(key, process.env.STRIPE_API_BASE),
     site,
+    { move: process.argv.includes('--move') },
   );
   console.log('Set these in Netlify, under Site configuration, Environment variables:\n');
   for (const [name, value] of Object.entries(links)) console.log(`${name}=${value}`);

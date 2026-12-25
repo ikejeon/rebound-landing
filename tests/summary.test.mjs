@@ -39,7 +39,7 @@ test('what is certain comes first and hides what is only possible', () => {
     [
       ['Cetearyl Alcohol', 'avoid', ['same']],
       ['Methylparaben', 'avoid', ['group']],
-      ['Alcohol Denat.', 'check', ['related']],
+      ['Alcohol Denat.', 'check', ['relative']],
     ],
   );
   assert.deepEqual(

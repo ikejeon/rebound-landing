@@ -36,15 +36,18 @@ const COMMANDS = {
     );
     const heads = ['PAGE', 'NAME', 'EMAIL', 'MADE', 'STATE', 'UNTIL', 'CHECKS'];
     const widths = heads.map((_, i) => Math.max(...[heads, ...rows].map((row) => row[i].length)));
+    const lost = await studios.unattached();
     const paying = pages.filter(({ status }) => status.paid).length;
     return [
       ...[heads, ...rows].map((row) => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd()),
       '',
       `${pages.length} pages, ${paying} paying`,
+      ...(lost.length ? ['', `These subscriptions pay for no page. Attach or refund them: ${lost.join(', ')}`] : []),
     ].join('\n');
   },
   async extend(studios, slug, days) {
-    if (!(Number(days) > 0)) throw new Refusal(400, 'Say for how many days.');
+    if (!/^\d{1,4}$/.test(days) || !Number(days))
+      throw new Refusal(400, 'Say for how many days, from 1 to 9999.');
     return `${slug} is free until ${day((await studios.extend(slug, Number(days))).trialEnds)}.`;
   },
   async link(studios, slug) {
@@ -58,7 +61,8 @@ const COMMANDS = {
   async remove(studios, slug) {
     const studio = await studios.find(slug);
     if (!studio) throw new Refusal(404, `There is no page ${slug}.`);
-    if ((await studios.status(studio)).paid)
+    const { paid, ends } = await studios.status(studio);
+    if (paid && !ends)
       throw new Refusal(409, 'Someone pays for this page. Cancel the subscription in Stripe first.');
     await studios.erase(slug);
     return `${slug} is deleted.`;

@@ -65,7 +65,9 @@ const OTHER_ALGAE = wordsOf(`
 const RED_ALGAE = [...RED_SEAWEED, ...SINGLE_RED, 'fucus crispus'];
 const GREEN_ALGAE = [...GREEN_SEAWEED, ...SINGLE_GREEN];
 const MICROALGAE = [...SINGLE_RED, ...SINGLE_GREEN, ...BLUE_GREEN_ALGAE, ...OTHER_ALGAE];
-const SEAWEED = [...RED_SEAWEED, ...BROWN_ALGAE, ...GREEN_SEAWEED, 'algae'];
+// Gums made from seaweed.
+const GUMS = ['agar', 'algin', 'alginate', 'alginic', 'carrageenan'];
+const SEAWEED = [...RED_SEAWEED, ...BROWN_ALGAE, ...GREEN_SEAWEED, ...GUMS, 'algae'];
 const ALGAE = [...SEAWEED, ...MICROALGAE];
 
 const TREE_NUTS = [
@@ -140,6 +142,7 @@ export const PLANTS = {
   ...table(`
 abyssinian = crambe abyssinica
 acai, açaí = euterpe oleracea
+acerola = malpighia
 allspice = pimenta officinalis | pimenta dioica
 almond = prunus amygdalus | prunus dulcis
 aloe = aloe
@@ -165,6 +168,7 @@ baobab = adansonia
 barley = hordeum | malt
 basil = ocimum
 bay laurel, bay leaf, laurel = laurus nobilis
+bean = phaseolus
 benzoin = styrax benzoin | styrax tonkinensis
 bergamot = citrus aurantium bergamia | citrus bergamia
 bilberry = vaccinium myrtillus
@@ -185,6 +189,7 @@ borage = borago officinalis
 brazil nut = bertholletia excelsa
 brazil nuts = bertholletia excelsa | brazil nut
 broccoli = brassica oleracea italica
+buckwheat = fagopyrum | polygonum fagopyrum
 burdock = arctium
 buriti = mauritia flexuosa
 cacao, chocolate = theobroma cacao | cocoa
@@ -202,14 +207,16 @@ carrageen = chondrus crispus
 carrageenan = chondrus crispus
 carrot = daucus carota
 cashew, cashew nuts = anacardium occidentale
-cassava, tapioca = manihot utilissima | manihot esculenta
+cassava, tapioca = manihot | tapioca
 cayenne, chili, chili pepper, chilli = capsicum
 cedar, cedarwood = cedrus atlantica | cedrus deodara | cedrus libani | juniperus virginiana | juniperus mexicana | cupressus funebris
 celery = apium graveolens
 centella = centella
 cherry = prunus avium | prunus cerasus | prunus serotina
 cherry blossom, sakura = prunus serrulata | prunus yedoensis | prunus lannesiana | prunus speciosa
+chestnut = castanea sativa | castanea crenata
 chia = salvia hispanica
+chickpea = cicer arietinum
 cica, gotu kola, tiger grass = centella asiatica
 cilantro, coriander = coriandrum sativum
 cinnamon = cinnamomum cassia | cinnamomum zeylanicum | cinnamomum loureiroi | cinnamomum verum
@@ -218,9 +225,11 @@ citrus = citrus
 clary sage = salvia sclarea
 clementine = citrus clementina
 clove = eugenia caryophyllus | eugenia caryophyllata | syzygium aromaticum
+coco oil = cocos nucifera oil
 cocoa = theobroma cacao
 cocoa bean = theobroma cacao seed
 coconut = cocos nucifera
+coconut milk = cocos nucifera fruit | cocos nucifera water
 coconut nucifera = cocos nucifera
 coffee = coffea
 coffee bean = coffea seed
@@ -249,6 +258,7 @@ elderflower = sambucus nigra flower
 eucalyptus = eucalyptus
 evening primrose = oenothera biennis
 fennel = foeniculum vulgare
+fenugreek = trigonella foenum
 feverfew = chrysanthemum parthenium
 fig = ficus carica
 filbert = corylus | hazelnut
@@ -290,6 +300,7 @@ kaffir lime = citrus hystrix
 karanja, pongamia = pongamia
 karite, vitellaria paradoxa = butyrospermum parkii | shea
 kelp, sea kelp = laminaria | macrocystis | saccharina | ecklonia | nereocystis | lessonia | agarum | alaria | eisenia | kjellmaniella | postelsia
+kiwi, kiwifruit = actinidia
 kokum = garcinia indica
 kombu = laminaria | saccharina | kjellmaniella
 kukui = aleurites moluccanus | aleurites moluccana
@@ -304,6 +315,7 @@ lemon grass = cymbopogon citratus | cymbopogon schoenanthus | cymbopogon flexuos
 lemon myrtle = backhousia citriodora
 lemon verbena = lippia citriodora | lippia citrodora
 lemongrass = cymbopogon citratus | cymbopogon schoenanthus | cymbopogon flexuosus
+lentil = lens esculenta | lens culinaris
 licorice = glycyrrhiza
 lily = lilium
 lily of the valley = convallaria majalis
@@ -312,6 +324,7 @@ linden = tilia
 linseed = linum usitatissimum seed
 liquorice = glycyrrhiza | licorice
 lotus = nelumbo nucifera | nelumbium speciosum
+lupin, lupine = lupinus
 macadamia, macadamia nuts = macadamia
 mace, nutmeg = myristica fragrans
 magnolia = magnolia
@@ -329,6 +342,7 @@ may chang = litsea cubeba
 meadowfoam = limnanthes alba
 meadowsweet = spiraea ulmaria
 melissa = melissa
+melon = cucumis melo
 milk thistle = silybum marianum
 mimosa = acacia dealbata | acacia decurrens
 mint = mentha
@@ -336,6 +350,8 @@ monoi, tiare = gardenia taitensis
 moringa = moringa
 mugwort = artemisia vulgaris | artemisia princeps | artemisia argyi | artemisia montana
 mulberry = morus
+murumuru = astrocaryum
+mushroom = ganoderma | lentinus | tremella | agaricus | grifola | inonotus | cordyceps | tricholoma | pleurotus | fomes | trametes | mushroom
 mustard = brassica alba | brassica nigra | brassica juncea
 myrrh = commiphora myrrha | commiphora abyssinica
 myrtle = myrtus communis
@@ -362,9 +378,11 @@ patchouli = pogostemon cablin
 pea, peas = pisum sativum
 peach = prunus persica
 peanut = arachis hypogaea
+pear = pyrus communis | pyrus pyrifolia | pyrus serotina
 pecan = carya illinoinensis | carya illinoensis
 pennyroyal = mentha pulegium | hedeoma pulegioides
 peony = paeonia
+pepper = piper | capsicum
 peppermint = mentha piperita
 perilla = perilla
 petitgrain = citrus aurantium amara leaf | citrus aurantium leaf
@@ -385,6 +403,7 @@ rice = oryza sativa
 rock rose, rockrose = cistus
 rockweed = ascophyllum | fucus
 roman chamomile = anthemis nobilis
+rooibos = aspalathus linearis
 rosa mosqueta, rose hip, rose hips, rosehip = rosa canina | rosa rubiginosa | rosa eglantaria | rosa moschata | rosa rugosa fruit | rosa rugosa seed | rosa multiflora fruit | rosa multiflora seed
 rose = rosa damascena | rosa centifolia | rosa gallica | rosa alba | rosa hybrid | rosa borboniana | rosa chinensis | rosa indica | rosa floribunda | rosa odorata | rosa luciae | rosa rugosa flower | rosa rugosa bud | rosa multiflora flower | rosa canina flower | rosa eglantaria flower | rosa davurica bud
 rose geranium = pelargonium graveolens | pelargonium roseum | pelargonium capitatum
@@ -403,6 +422,7 @@ sea buckthorn, seabuckthorn = hippophae rhamnoides
 sea lettuce = ulva
 sesame = sesamum indicum
 shea = butyrospermum parkii
+shellfish = chitosan | chitin | shrimp | oyster
 spearmint = mentha viridis | mentha spicata
 spirulina = arthrospira
 spruce = picea
@@ -418,6 +438,7 @@ tamanu = calophyllum inophyllum | calophyllum tacamahaca
 tangerine = citrus tangerina | citrus reticulata | citrus nobilis
 tansy = tanacetum vulgare
 tarragon = artemisia dracunculus
+tea seed = camellia seed
 tea tree = melaleuca alternifolia
 thyme = thymus vulgaris | thymus zygis | thymus serpyllum | thymus serpillum | thymus citriodorus | thymus capitatus | thymus mastichina | thymus quinquecostatus
 tomato = solanum lycopersicum | lycopersicon esculentum
@@ -496,6 +517,7 @@ export const BROAD = new Set([
 
 /** Other names of ingredients, by the names that labels print. */
 export const NAMES = table(`
+isopropyl esters = Isopropyl Myristate | Isopropyl Palmitate | Isopropyl Stearate | Isopropyl Isostearate | Isopropyl Linoleate | Isopropyl Oleate | Isopropyl Lanolate
 1,3-butanediol = Butylene Glycol
 1,3-propanediol = Propanediol
 2-hydroxybenzoic acid, beta hydroxy acid, beta hydroxy acid (bha), beta hydroxy acids, betahydroxy acid, bha (beta hydroxy acid), bha (salicylic acid), salicylic acid (bha) = Salicylic Acid
@@ -708,7 +730,12 @@ export const ONLY_ON_LISTS = [
 export const WIDER = {
   aluminium: ['aluminum'],
   'dimethicone copolyol': ['peg dimethicone', 'ppg dimethicone'],
+  dea: ['dea', 'diethanolamine'],
+  mea: ['mea', 'ethanolamine'],
+  pg: ['pg', 'propylene glycol'],
+  ppg: ['ppg'],
   ppgs: ['ppg'],
+  tea: ['tea', 'triethanolamine'],
   'alcohol denat': ['sd alcohol'],
   'alcohol denatured': ['sd alcohol'],
   'denatured alcohol': ['sd alcohol'],
@@ -805,14 +832,41 @@ function rename(list) {
 const AROMATIC =
   'abies|aniba|anthemis|artemisia|backhousia|boswellia|bursera|cananga|cedrus|chamomilla|cinnamomum|cistus|citrus|commiphora|copaifera|coriandrum|cuminum|cupressus|cymbopogon|elettaria|eucalyptus|eugenia|ferula|foeniculum|gaultheria|helichrysum|hyssopus|illicium|jasminum|juniperus|laurus|lavandula|leptospermum|lippia|litsea|matricaria|melaleuca|melissa|mentha|michelia|myristica|myrtus|ocimum|origanum|pelargonium|picea|pimpinella|pinus|piper|pogostemon|rosmarinus|salvia|santalum|satureja|syzygium|tagetes|thymus|vetiveria|zingiber';
 
-/** Kinds of ingredients that people avoid by one word, beside the groups in avoid.js. */
+// Regulation (EU) 2023/1545 adds these to the fragrance allergens that labels in the EU must name.
+const NEWER_ALLERGENS = new RegExp(
+  '^(?:acetyl cedrene|amyl salicylate|anethole|benzaldehyde|camphor|beta-caryophyllene|carvone' +
+    '|dimethyl phenethyl acetate|hexadecanolactone|hexamethylindanopyran|linalyl acetate|menthol' +
+    '|trimethylcyclopentenyl methylisopentenol|salicylaldehyde|santalol|sclareol|terpineol' +
+    '|tetramethyl acetyloctahydronaphthalenes|trimethylbenzenepropanol|vanillin|eugenyl acetate' +
+    '|geranyl acetate|isoeugenyl acetate|(?:alpha-|beta-)?pinene|terpinolene|alpha-terpinene' +
+    '|rose ketones|turpentine|methyl salicylate|3-propylidenephthalide|propylidene phthalide' +
+    '|6-methyl coumarin)$' +
+    '|^(?=.*\\boil\\b)(?:cinnamomum (?:cassia|zeylanicum)|citrus (?:aurantium|limon|sinensis)' +
+    '|cymbopogon|eucalyptus globulus|eugenia caryophyllus|juniperus virginiana|laurus nobilis' +
+    '|mentha (?:piperita|spicata|viridis)|pelargonium graveolens|pogostemon cablin' +
+    '|santalum album|pinus (?:mugo|pumila)|lemongrass|clove|peppermint|spearmint)\\b(?!.*\\bseed oil\\b)' +
+    '|^(?:cananga odorata|cedrus atlantica|jasminum|lavandula|myroxylon|narcissus' +
+    '|rosa (?:alba|canina|centifolia|damascena|gallica|moschata|rugosa) flower)\\b.*\\b(?:oil|extract|resin)\\b',
+);
+const allergens = GROUPS.find(({ id }) => id === 'fragrance-allergens');
+
+/**
+ * Kinds of ingredients that people avoid by one word, beside the groups in avoid.js. One of the
+ * same id takes the place of the group there.
+ */
 export const KINDS = [
+  new Group({
+    ...allergens,
+    member: { test: (name) => allergens.member.test(name) || NEWER_ALLERGENS.test(name) },
+    // Any plant extract can hold some, and labels outside the EU need not name them.
+    broad: true,
+  }),
   new Group({
     id: 'essential-oils',
     title: 'Essential oils',
     one: 'an essential oil',
     many: 'essential oils',
-    name: /^essential oils?$/,
+    name: /^(?:natural )?essential oils?$/,
     member: new RegExp(
       `^(?!.*\\b(?:seed|kernel|hydrogenated|nut)\\b)(?=.*\\boil\\b).*\\b(?:${AROMATIC}|rosa .*flower|lavender|peppermint|spearmint|tea tree|bergamot|lemongrass|patchouli)\\b`,
     ),
@@ -871,6 +925,16 @@ export const KINDS = [
     typical: ['alcohol denat'],
   }),
   new Group({
+    id: 'synthetic-dyes',
+    title: 'Synthetic dyes',
+    one: 'a synthetic dye',
+    many: 'synthetic dyes',
+    name: /^(?:(?:artificial|synthetic) (?:dyes?|colou?rs?|colou?rants?|food dyes?)|(?:fd&c|d&c|fd ?& ?c|d ?& ?c) (?:dyes?|colou?rs?)|coal tar dyes?)$/,
+    member:
+      /^ci ?(?!7[57])\d{5}\b|^(?:(?:ext\. )?f?d&c )?(?:red|yellow|blue|green|orange|violet|brown|black) (?:no\.? ?)?\d+\b/,
+    typical: [],
+  }),
+  new Group({
     id: 'fatty-alcohols',
     title: 'Fatty alcohols',
     one: 'a fatty alcohol',
@@ -923,7 +987,7 @@ export const GROUP_NAMES = {
   'fragrance mix ii': 'fragrance-allergens',
 };
 
-const member = (id) => [...GROUPS, ...KINDS].find((group) => group.id === id).member;
+const member = (id) => [...KINDS, ...GROUPS].find((group) => group.id === id).member;
 const either = (...tests) => ({ test: (name) => tests.some((each) => each.test(name)) });
 
 /**
@@ -952,6 +1016,11 @@ export const RELATIVES = [
     of: ['salicylic acid'],
     one: 'a salt or a source of salicylic acid',
     member: /^(?:sodium|potassium|magnesium|betaine|tea|mea)[ -]salicylate$|\bsalix\b.*\bbark\b|\bwillow bark\b/,
+  },
+  {
+    of: ['alcohol', 'alcohol denat.', 'isopropyl alcohol'],
+    one: 'also a simple alcohol',
+    member: member('drying-alcohols'),
   },
   { of: ['ascorbic acid'], one: 'also a form of vitamin C', member: /ascorb/ },
   { of: ['tocopherol'], one: 'also a form of vitamin E', member: /\btocop|\btocotri/ },

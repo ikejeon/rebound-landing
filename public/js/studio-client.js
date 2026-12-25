@@ -1,9 +1,10 @@
 /** Brings a studio's page to life: its clients compare a label with the studio's list. */
 import { ask, NO_CHECKER } from './ask.js';
-import { $, copy, h } from './dom.js';
+import { $, copy, fill, h } from './dom.js';
+import { isCorrection, report } from './report.js';
 import { headline, reason, showResult } from './result-view.js';
 
-const MOST_PRODUCTS = 20;
+const MOST_PRODUCTS = 40;
 
 /** Starts the page in this document. `counts` tells whether checks are counted for the studio. */
 export function startStudio({ slug, name, email, phone, lists }, counts) {
@@ -14,6 +15,7 @@ export function startStudio({ slug, name, email, phone, lists }, counts) {
   let counted = '';
   let products = counts ? remembered(slug) : [];
   let current = null;
+  let dropped = false;
 
   const chosen = () => lists[Number(form.elements.list?.value ?? 0)];
 
@@ -22,7 +24,7 @@ export function startStudio({ slug, name, email, phone, lists }, counts) {
     problem.hidden = !text;
   }
 
-  async function check(move = true) {
+  async function check({ move = true, corrected = false } = {}) {
     complain('');
     if (!label.value.trim()) {
       complain('Paste the ingredients of a product first.');
@@ -44,9 +46,10 @@ export function startStudio({ slug, name, email, phone, lists }, counts) {
         notes: new Map(items.filter((i) => i.note).map((i) => [i.name, i.note])),
         onCorrect: correct,
         actions: [again()],
+        studio: name,
         move,
       });
-      keep(summary, title);
+      keep(summary, title, corrected);
       count(summary, kind, title);
     } catch {
       complain(NO_CHECKER);
@@ -69,7 +72,7 @@ export function startStudio({ slug, name, email, phone, lists }, counts) {
   }
 
   /** Keeps the answer with those before it, so that a client can send a whole routine at once. */
-  function keep(summary, title) {
+  function keep(summary, title, corrected) {
     const text = label.value.trim();
     const product = {
       text,
@@ -77,11 +80,16 @@ export function startStudio({ slug, name, email, phone, lists }, counts) {
       answer: headline(summary, false),
       found: summary.found.map((entry) => `${entry.text}: ${reason(entry.reasons[0], false)}`),
       unread: summary.unread.map((entry) => entry.text),
+      unknown: summary.unknown,
     };
-    const at = products.findIndex((p) => p.title === title && (p.text === text || p === current));
+    const at = products.findIndex(
+      (p) =>
+        p.title === title && (p.text === text || (p === current && (corrected || isCorrection(p.text, text)))),
+    );
     if (at < 0) products.push({ ...product, name: '' });
     else products[at] = { ...product, name: products[at].name };
     current = products[at < 0 ? products.length - 1 : at];
+    dropped ||= products.length > MOST_PRODUCTS;
     products = products.slice(-MOST_PRODUCTS);
     showProducts();
   }
@@ -123,15 +131,17 @@ export function startStudio({ slug, name, email, phone, lists }, counts) {
       ),
     );
     const actions = h('div', { class: 'actions' });
-    const refresh = () => actions.replaceChildren(...sending());
+    const refresh = () => fill(actions, ...sending());
     refresh();
-    section.replaceChildren(
+    fill(
+      section,
       h('h2', { id: 'products-title' }, 'Products you checked'),
       h(
         'p',
         { class: 'small' },
         `Check your whole routine, then share it${email || phone ? ` with ${name}` : ''}. Nothing is sent until you send it.`,
       ),
+      dropped && h('p', { class: 'small' }, `Only the last ${MOST_PRODUCTS} products are kept here.`),
       h('ol', { class: 'product-list' }, rows),
       actions,
     );
@@ -181,7 +191,7 @@ export function startStudio({ slug, name, email, phone, lists }, counts) {
 
   function correct(text, suggestion) {
     label.value = label.value.replace(text, suggestion);
-    check(false);
+    check({ move: false, corrected: true });
   }
 
   form.addEventListener('submit', (event) => {
@@ -190,30 +200,10 @@ export function startStudio({ slug, name, email, phone, lists }, counts) {
   });
   for (const choice of form.querySelectorAll('[name=list]'))
     choice.addEventListener('change', () => {
-      if (!result.hidden && label.value.trim()) check(false);
+      if (!result.hidden && label.value.trim()) check({ move: false });
     });
   showProducts();
   ask('ready').catch(() => {});
-}
-
-/** The answers as text, without the ingredient lists when they would make it longer than `most`. */
-function report(products, studio, several, most = Infinity) {
-  const write = (whole) =>
-    [
-      `I checked ${products.length === 1 ? 'a product' : `${products.length} products`} with the list of ${studio}.`,
-      ...products.flatMap((product, i) => [
-        '',
-        `${i + 1}. ${product.name.trim() || 'Product'}${several ? ` (${product.title})` : ''}`,
-        `${product.answer}.`,
-        ...product.found.map((line) => `- ${line}`),
-        ...(product.unread.length ? [`Not recognized: ${product.unread.join(', ')}`] : []),
-        ...(whole ? [`Ingredients: ${product.text.replace(/\s+/g, ' ')}`] : []),
-      ]),
-    ].join('\n');
-  const text = write(true);
-  if (text.length <= most) return text;
-  const shorter = write(false);
-  return shorter.length > most ? shorter.slice(0, most) + ' …' : shorter;
 }
 
 /** Answers last until the tab is closed. */

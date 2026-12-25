@@ -5,9 +5,15 @@ export function h(tag, attributes = {}, ...children) {
     if (value === null || value === undefined || value === false) continue;
     else if (name.startsWith('on')) element.addEventListener(name.slice(2), value);
     else element.setAttribute(name, value === true ? '' : value);
-  element.append(...children.flat().filter((child) => child !== null && child !== false));
+  element.append(...shown(children));
   return element;
 }
+
+/** Puts these children in place of what an element has. */
+export const fill = (element, ...children) => element.replaceChildren(...shown(children));
+
+/** Without what a condition left out: the browser would print "false" or "undefined". */
+const shown = (children) => children.flat().filter((child) => (child ?? false) !== false);
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 

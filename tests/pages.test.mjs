@@ -129,9 +129,16 @@ const GUIDES = {
 for (const [slug, { avoid, close = '', not }] of Object.entries(GUIDES))
   test(`the checker agrees with the guide on ${slug}`, () => {
     const html = read(`guides/${slug}.html`);
-    const group = /href="\/\?avoid=([^"]+)"/.exec(html)[1];
+    const group = /href="\/#avoid=([^"]+)"/.exec(html)[1];
     const names = (list) => list.split(', ').filter(Boolean).map((name) => name.replaceAll(';', ','));
     for (const name of names(avoid)) assert.equal(verdict(group, name), 'avoid', name);
     for (const name of names(close)) assert.equal(verdict(group, name), 'check', name);
     for (const name of names(not)) assert.equal(verdict(group, name), 'clear', name);
   });
+
+test('scripts put content on pages only through h() and fill()', () => {
+  // The browser's own functions print "false" for a part that a condition left out.
+  for (const name of readdirSync(join(ROOT, 'js')))
+    if (name.endsWith('.js') && name !== 'dom.js')
+      assert.doesNotMatch(read(`js/${name}`), /replaceChildren\([^)]/, name);
+});

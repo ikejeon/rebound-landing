@@ -9,6 +9,8 @@ import { GROUPS } from '../public/js/avoid.js';
 import { ListChecker } from '../public/js/checklist.js';
 import { Names } from '../public/js/engine.js';
 import { KINDS, NAMES, PLANTS } from '../public/js/everyday.js';
+import { headline, verdictOf } from '../public/js/result-view.js';
+import { summarize } from '../public/js/summary.js';
 
 const names = Names.parse(readFileSync(new URL('../public/data/names.txt', import.meta.url), 'utf8'));
 const checker = new ListChecker(names);
@@ -307,10 +309,69 @@ Tweens = Polysorbate 80
 Vitamin B3 = Niacin
 Vitamin B5 = Calcium Pantothenate
 Vitamin E (tocopherol) = Tocopherol
+Wheat/gluten = Hydrolyzed Wheat Protein | Triticum Vulgare (Wheat) Germ Oil
+Soy / soybean = Hydrolyzed Soy Protein | Glycine Soja Oil
+Peanut/nuts = Prunus Amygdalus Dulcis Oil
+Soy/nuts = Prunus Amygdalus Dulcis Oil
+soy/milk = Hydrolyzed Milk Protein | Soymilk
+Unrefined shea butter = Butyrospermum Parkii Butter
+Cold-pressed olive oil = Olea Europaea Fruit Oil
+Coconut oil & coconut derivatives = Cocos Nucifera Oil
+Coco oil = Cocos Nucifera Oil
+Red dye 40 = Red 40
+Red 27 and 40 = Red 27 | Red 40
+Artificial dyes = CI 42090 | Red 40 | Yellow 5 Lake
+Any seaweed = Fucus Vesiculosus Extract
+Seaweed/kelp = Fucus Vesiculosus Extract
+Oat/oatmeal = Colloidal Oatmeal
+Denatured alcohol / SD alcohol = Alcohol Denat.
+Alpha/beta hydroxy acids = Glycolic Acid | Salicylic Acid
+Fragrance of any kind = Parfum
+Algae (all types) = Laminaria Digitata Extract
+Algae extract (laminaria) = Laminaria Digitata Extract
+Gluten (wheat) = Hydrolyzed Wheat Protein
+Milk (lactose) = Casein
+Soybean oil (glycine soja) = Glycine Max Oil
+Wheat germ oil (triticum vulgare) = Triticum Aestivum Germ Oil
+Lavender oil (lavandula angustifolia) = Lavandula Hybrida Oil
+Carrageenan (irish moss) = Chondrus Crispus Extract
+TEA = Triethanolamine | Trolamine | TEA-Lauryl Sulfate
+DEA = Diethanolamine
+MEA = Ethanolamine
+PG = Propylene Glycol
+Isopropyl esters = Isopropyl Myristate
+Algae = Carrageenan | Algin | Agar
+Seaweed = Carrageenan | Algin | Sodium Alginate
+Kiwi = Actinidia Chinensis Fruit Extract
+Pear = Pyrus Communis Fruit Extract
+Melon = Cucumis Melo Fruit Extract
+Mushroom = Ganoderma Lucidum Extract
+Acerola = Malpighia Glabra Fruit Extract
+Chestnut = Castanea Sativa Seed Extract
+Lentil = Lens Esculenta Fruit Extract
+Bean = Phaseolus Vulgaris Seed Extract
+Pepper = Piper Nigrum Fruit Extract | Capsicum Annuum Extract
+Buckwheat = Fagopyrum Esculentum Seed Extract
+Cassava = Tapioca Starch
+Chickpea = Cicer Arietinum Seed Extract
+Fenugreek = Trigonella Foenum-Graecum Seed Extract
+Lupin = Lupinus Albus Seed Extract
+Rooibos = Aspalathus Linearis Extract
+Murumuru butter = Astrocaryum Murumuru Seed Butter
+Tea seed oil = Camellia Oleifera Seed Oil | Camellia Sinensis Seed Oil
+Coconut milk = Cocos Nucifera Fruit Extract
+Shellfish = Chitosan
+Isopropyl myristate & palmitate = Isopropyl Palmitate | Isopropyl Myristate
+Coconut/palm oil = Cocos Nucifera Oil | Elaeis Guineensis Oil
+Fragrance allergens = Linalyl Acetate | Menthol | Vanillin | Rose Ketones | Lavandula Angustifolia Oil | Mentha Piperita Oil | Myroxylon Pereirae Oil
+Formaldehyde = Dimethyl Oxazolidine | 7-Ethylbicyclooxazolidine
+AHA/BHA = Glycolic Acid | Salicylic Acid
 `);
 
 // Not the same ingredient, but one that people who avoid the first will want to see.
 const CLOSE = table(`
+Alcohol denat. = Alcohol | Ethanol | Isopropyl Alcohol
+Fragrance = Menthol | Lavandula Angustifolia Oil
 BHA = Salicylic Acid
 Alcohol = Alcohol Denat.
 Cocamidopropyl betaine = Cocamidopropyl Betain
@@ -331,6 +392,14 @@ Vitamin E = Tocopheryl Linoleate
 `);
 
 const DIFFERENT = table(`
+Artificial dyes = CI 77891 | CI 75470
+Bean = Coffea Arabica Seed Extract
+Caprylic/capric = Caprylic Acid
+Chestnut = Aesculus Hippocastanum Extract
+CI 77491 (iron oxides) = CI 77492
+DMDM Hydantoin (formaldehyde releaser) = Quaternium-15
+Pepper = Mentha Piperita Oil
+Red 27 and 40 = Red 30
 Glyceryl stearate SE = Glyceryl Stearate
 PEG-4 = PEG-200
 Propylene glycol stearate SE = Propylene Glycol Stearate
@@ -419,6 +488,28 @@ test('the list builder says what each group finds', () => {
   const builder = readFileSync(new URL('../public/js/studio-builder.js', import.meta.url), 'utf8');
   const texts = builder.slice(builder.indexOf('const GROUP_FINDS'));
   for (const { id } of [...GROUPS, ...KINDS]) assert.match(texts, new RegExp(`^  '?${id}'?: '`, 'm'));
+});
+
+test('foods joined on one line are both found', () => {
+  const foods = ['Wheat', 'Soy', 'Nuts', 'Milk', 'Oat', 'Seaweed', 'Coconut', 'Corn', 'Honey', 'Lavender', 'Kiwi', 'Parabens', 'Lanolin'];
+  const missed = [];
+  for (const a of foods)
+    for (const b of foods.filter((other) => other !== a))
+      for (const line of [`${a}/${b}`, `${a} & ${b.toLowerCase()}`, `${a} and ${b}`])
+        for (const each of [a, b]) {
+          const [example] = checker.describe(each).names;
+          if (example && verdict(line, example) !== 'avoid') missed.push(`${line}: ${example}`);
+        }
+  assert.deepEqual(missed, []);
+});
+
+test('clients are told about names that could not be compared', () => {
+  for (const list of [['Mystery blend no labels use'], ['Shea butter/mystery blend']]) {
+    const found = summarize(checker.check('Water, Glycerin', list));
+    assert.equal(found.unknown.length, 1);
+    assert.equal(verdictOf(found), 'partial');
+    assert.match(headline(found, false), /1 name on the list couldn’t be compared/);
+  }
 });
 
 test('every name given as an example is found', () => {

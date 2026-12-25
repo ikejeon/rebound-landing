@@ -1,6 +1,6 @@
 /** The form in which a studio makes its page, with a preview beside it. */
 import { ask, NO_CHECKER } from './ask.js';
-import { $, h, listed, plural } from './dom.js';
+import { $, fill, h, listed, plural } from './dom.js';
 import { ACCENTS, LIMITS, readConfig } from './studio-config.js';
 
 const WAIT = 350;
@@ -72,7 +72,8 @@ const SAMPLE_ITEMS = [
   'D&C Red No. 30',
 ];
 
-const emptyList = () => ({ name: '', text: '', items: [], notes: new Map() });
+// `items` are the names in `read`, which lags behind `text` while someone types.
+const emptyList = () => ({ name: '', text: '', read: '', items: [], notes: new Map() });
 
 /**
  * Puts the builder into `form`. `config` is a page to change, or null for a new one; `finish` is
@@ -95,9 +96,9 @@ export function startBuilder(form, { config, finish, changed = () => {} }) {
   let typing = 0;
   let turn = 0;
 
-  if (config) fill(config);
+  if (config) enter(config);
 
-  function fill(page) {
+  function enter(page) {
     field('studio-name').value = page.name;
     field('studio-intro').value = page.intro;
     field('studio-email').value = page.email;
@@ -111,6 +112,7 @@ export function startBuilder(form, { config, finish, changed = () => {} }) {
     lists = page.lists.map((list) => ({
       name: list.name,
       text: list.items.map((item) => item.name).join('\n'),
+      read: list.items.map((item) => item.name).join('\n'),
       items: list.items.map((item) => item.name),
       notes: new Map(list.items.filter((i) => i.note).map((i) => [i.name.toLowerCase(), i.note])),
     }));
@@ -169,8 +171,9 @@ export function startBuilder(form, { config, finish, changed = () => {} }) {
     const list = lists[current];
     const several = lists.length > 1;
     field('lists').hidden = !several;
-    field('lists').replaceChildren(
-      ...lists.map((each, i) =>
+    fill(
+      field('lists'),
+      lists.map((each, i) =>
         h(
           'button',
           { type: 'button', class: 'chip', 'aria-pressed': String(i === current), onclick: () => open(i) },
@@ -187,6 +190,7 @@ export function startBuilder(form, { config, finish, changed = () => {} }) {
   }
 
   function open(index) {
+    if (lists[current]) readNames(lists[current]).catch(() => {});
     current = index;
     showLists();
   }
@@ -195,8 +199,22 @@ export function startBuilder(form, { config, finish, changed = () => {} }) {
     const list = lists[current];
     list.items = names;
     list.text = names.join('\n');
+    list.read = list.text;
     showLists();
     touched();
+  }
+
+  /** Brings the names of a list up to date with its text. */
+  async function readNames(list) {
+    while (list.read !== list.text) {
+      const { text } = list;
+      const names = await ask('items', { text });
+      const seen = new Set();
+      list.items = names
+        .map((name) => name.slice(0, LIMITS.itemName).trim())
+        .filter((name) => !seen.has(name.toLowerCase()) && seen.add(name.toLowerCase()));
+      list.read = text;
+    }
   }
 
   /** Reads the names of the list, and shows what each one finds. */
@@ -204,20 +222,16 @@ export function startBuilder(form, { config, finish, changed = () => {} }) {
     const mine = ++turn;
     const list = lists[current];
     try {
-      const names = await ask('items', { text: list.text });
-      const seen = new Set();
-      const fresh = names
-        .map((name) => name.slice(0, LIMITS.itemName).trim())
-        .filter((name) => !seen.has(name.toLowerCase()) && seen.add(name.toLowerCase()));
+      await readNames(list);
+      const fresh = list.items;
       const found = await ask('describe', { list: fresh.slice(0, LIMITS.items) });
       if (mine !== turn) return;
-      list.items = fresh;
       for (const reading of found) readings.set(reading.name, reading);
       field('sample-list').hidden = lists.some((each) => each.items.length > 0);
       showReading(found, fresh.length);
       touched();
     } catch {
-      if (mine === turn) field('reading').replaceChildren(h('p', { class: 'problem' }, NO_CHECKER));
+      if (mine === turn) fill(field('reading'), h('p', { class: 'problem' }, NO_CHECKER));
     }
   }
 
@@ -230,13 +244,14 @@ export function startBuilder(form, { config, finish, changed = () => {} }) {
     const unknown = found.filter((r) => r.kind === 'unknown');
     const good = found.length - unknown.length;
     const open = $('details', reading)?.open ?? found.length <= 12;
-    reading.replaceChildren(
+    fill(
+      reading,
       h(
         'p',
         { class: `verdict ${unknown.length ? 'check' : 'clear'}` },
         h('strong', {}, unknown.length ? `We know ${good} of ${plural(found.length, 'name')} from labels.` : found.length === 1 ? 'This is a name we know from labels.' : `We know all ${found.length} names from labels.`),
         unknown.length > 0 &&
-          ` We don’t know the other ${unknown.length === 1 ? 'one' : unknown.length} from labels, so ${unknown.length === 1 ? 'it’s' : 'they’re'} only found where a label prints the same words.`,
+          ` We don’t know the other ${unknown.length === 1 ? 'one' : unknown.length} from labels, so ${unknown.length === 1 ? 'it’s' : 'they’re'} only found where a label prints the same words, and clients are told so.`,
         count > found.length && ` A list can hold ${LIMITS.items} names; this one has ${count}.`,
       ),
       unknown.length > 0 &&
@@ -319,8 +334,9 @@ export function startBuilder(form, { config, finish, changed = () => {} }) {
 
   function showColors() {
     const own = !ACCENTS.includes(accent);
-    field('colors').replaceChildren(
-      ...ACCENTS.map((color, i) => {
+    fill(
+      field('colors'),
+      ACCENTS.map((color, i) => {
         const swatch = h('input', {
           type: 'radio',
           name: 'color',
@@ -414,10 +430,15 @@ export function startBuilder(form, { config, finish, changed = () => {} }) {
   field('remove-logo').hidden = !logo;
   showColors();
   showLists();
-  /** Reads the names just typed, so that `entered` has them. */
-  const settle = () => {
+  /** Reads the names just typed in any list, so that `entered` has them, or fails. */
+  const settle = async () => {
     clearTimeout(typing);
-    return read();
+    try {
+      await Promise.all(lists.map(readNames));
+    } catch {
+      throw new Error(NO_CHECKER);
+    }
+    await read();
   };
   return { entered, complain, settle };
 }
@@ -432,14 +453,14 @@ function finds(reading) {
     : text;
 }
 
-function covers({ name, kind, names, count, group }) {
+function covers({ name, kind, names, count, group, missing }) {
   switch (kind) {
     case 'group':
       return GROUP_FINDS[group];
     case 'both':
       return 'Counts when one label has all of them.';
     case 'either':
-      return `Finds any of these: ${names.join(', ')}.`;
+      return `Finds any of these: ${names.join(', ')}.${missing?.length ? ` We don’t know ${listed(missing)} from labels.` : ''}`;
     case 'unknown':
       return 'Not a name we know from labels. Only found where a label prints the same words.';
     default:
@@ -460,13 +481,14 @@ const GROUP_FINDS = {
   'iron-oxides': 'Finds every iron oxide.',
   'formaldehyde-releasers': 'Finds formaldehyde and the preservatives that release it.',
   isothiazolinones: 'Finds every isothiazolinone.',
-  'fragrance-allergens': 'Finds fragrance and the fragrance allergens that labels name.',
+  'fragrance-allergens': 'Finds fragrance and the fragrance allergens that labels in the EU must name.',
   'essential-oils': 'Finds the common essential oils.',
   retinoids: 'Finds retinol and every other form of vitamin A.',
   ahas: 'Finds glycolic, lactic, mandelic, malic and tartaric acid and their salts.',
   salicylates: 'Finds salicylic acid, its salts and esters, and willow bark.',
   pfas: 'Finds fluorinated ingredients.',
   'drying-alcohols': 'Finds denatured, ethyl and isopropyl alcohol.',
+  'synthetic-dyes': 'Finds dyes such as Red 40 and Yellow 5. Mineral and plant colors don’t count.',
   'fatty-alcohols': 'Finds cetyl, cetearyl, stearyl and the other fatty alcohols.',
   'fatty-acids': 'Finds lauric, myristic, stearic and the other fatty acids.',
   'chemical-sunscreens': 'Finds avobenzone, octinoxate and the other chemical filters.',

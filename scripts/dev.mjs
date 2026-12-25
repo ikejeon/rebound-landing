@@ -61,7 +61,7 @@ export async function loadFunctions() {
       for (const pattern of [config.path ?? []].flat()) {
         const params = match(pattern, pathname);
         const method = config.method ?? request.method;
-        if (params && method === request.method) return run(request, { params });
+        if (params && method === request.method) return run(request, { params, ip: '127.0.0.1' });
       }
     return null;
   };

@@ -36,8 +36,8 @@ const ACTIONS = {
   items: (names, { text }) => listItems(text),
   describe: (names, { list }) =>
     list.map((name) => {
-      const { kind, names: covers, count, suggestion, group, broad = false } = names.describe(name);
-      return { name, kind, names: covers, count, suggestion, group: group?.id, broad };
+      const { kind, names: covers, count, suggestion, group, missing, broad = false } = names.describe(name);
+      return { name, kind, names: covers, count, suggestion, group: group?.id, missing, broad };
     }),
   suggest: (names, { typed }) => names.names.suggest(typed),
 };

@@ -31,12 +31,13 @@ Merge the branch. Then check on the live site that:
    ```
 
    It makes the product, both prices, the payment links, the customer portal and the webhook, and
-   prints four values. Running it again is harmless.
+   prints four values. Running it again is harmless. It stops when the payment links lead to
+   another site already, such as a preview; `--move` changes them.
 3. Set the four values in Netlify under **Environment variables**, and deploy again. The secret key
    itself doesn't go to Netlify.
 4. Make a studio page, subscribe with the card number 4242 4242 4242 4242, and wait for the edit
    page to say that the subscription is active. Then cancel in the customer portal, and check that
-   the edit page shows until when the page works.
+   the edit page shows until when the page works. Delete the test page.
 5. Do steps 2 to 4 again with the live key and a real card. Refund yourself in Stripe.
 
 In Stripe, also turn on emails for successful payments, refunds, failed payments and upcoming
@@ -65,6 +66,7 @@ pages. It needs `NETLIFY_SITE_ID` (**Project configuration → General**) and `N
 | --- | --- |
 | "I lost my edit link" | Check that they write from the email address of the page (`list` shows it), then `link <page>` and send them the result |
 | "I paid, but the page is off" | They paid without the link from their edit page. Find the subscription in Stripe, then `attach <sub_…> <page>` |
+| `list` names subscriptions that pay for no page | Someone paid without a page, or for one that is deleted. Ask them, then `attach` or refund |
 | A refund | Refund the payment and cancel the subscription in Stripe. The page follows by itself |
 | A studio needs more time | `extend <page> <days>` |
 | A page breaks the terms | Cancel and refund in Stripe if it is paid, then `remove <page>` |

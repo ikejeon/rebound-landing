@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { openStudios } from '../netlify/lib/stores.mjs';
-import { NEW_PAGES_A_DAY, Studios, slugFor } from '../netlify/lib/studios.mjs';
+import { NEW_PAGES_A_DAY, NEW_PAGES_EACH, Studios, slugFor } from '../netlify/lib/studios.mjs';
 import { PLAN } from '../public/js/plan.js';
 import { loadFunctions, openStore } from '../scripts/dev.mjs';
 
@@ -15,7 +15,7 @@ const CONFIG = {
   name: 'Fern & Clay',
   accent: '#7a3e2b',
   email: 'hello@example.com',
-  lists: [{ name: 'Breakout-prone', items: [{ name: 'Coconut oil', note: 'Try squalane.' }, { name: 'Algae' }] }],
+  lists: [{ name: 'Breakout-prone', items: [{ name: 'Coconut oil', note: 'Try squalane.' }, { name: 'Algae' }, { name: 'constructor' }] }],
 };
 const PAGE = { config: CONFIG, email: 'owner@example.com' };
 
@@ -261,7 +261,7 @@ test('checks are counted by month, with only names from the list', async () => {
   const { slug } = await studios.create(PAGE);
   const other = '4111 1111 1111 1111';
   assert.equal(await studios.count(slug, { verdict: 'avoid', found: ['Algae', 'Algae', other], label: 'x' }), true);
-  await studios.count(slug, { verdict: 'clear' });
+  await studios.count(slug, { verdict: 'clear', found: ['constructor'] });
   assert.equal(await studios.count(slug, { verdict: '__proto__' }), false);
   assert.equal(await studios.count('nobody', { verdict: 'clear' }), false);
   time += 25 * DAY;
@@ -270,7 +270,7 @@ test('checks are counted by month, with only names from the list', async () => {
   await studios.count(slug, { verdict: 'avoid', found: ['Coconut oil'] });
   assert.deepEqual(await studios.counts(slug), [
     { month: '2027-02', checks: 2, verdicts: { avoid: 2 }, items: { 'Coconut oil': 2 } },
-    { month: '2027-01', checks: 2, verdicts: { avoid: 1, clear: 1 }, items: { Algae: 1 } },
+    { month: '2027-01', checks: 2, verdicts: { avoid: 1, clear: 1 }, items: { Algae: 1, constructor: 1 } },
   ]);
   const { slug: live } = await make();
   assert.deepEqual(await (await call('POST', `/api/checks/${live}`, { verdict: 'clear' })).json(), { counted: true });
@@ -296,10 +296,66 @@ test('old pages are deleted, with their counts, and paid ones are kept', async (
 
 test('a flood of new pages is stopped', async () => {
   await studios.stores.counts.setJSON('new/2027-01-10', { pages: NEW_PAGES_A_DAY - 1 });
-  await studios.create(PAGE);
-  await assert.rejects(studios.create(PAGE), { status: 503 });
+  await studios.create(PAGE, '192.0.2.1');
+  await assert.rejects(studios.create(PAGE, '192.0.2.1'), { status: 503 });
   time += DAY;
-  await studios.create(PAGE);
+  for (let i = 0; i < NEW_PAGES_EACH; i++) await studios.create(PAGE, '192.0.2.1');
+  await assert.rejects(studios.create(PAGE, '192.0.2.1'), { status: 503 });
+  await studios.create(PAGE, '192.0.2.2');
+  const day = await studios.stores.counts.get('new/2027-01-11');
+  assert.equal(day.includes('192.0.2'), false);
+  time += DAY;
+  await studios.cleanUp();
+  assert.equal(await studios.stores.counts.get('new/2027-01-11'), null);
+});
+
+test('a change made in another window is not overwritten', async () => {
+  const made = await make();
+  const change = (intro, updated) =>
+    call('PUT', `/api/studio/${made.slug}`, { ...PAGE, config: { ...CONFIG, intro }, updated }, made.key);
+  const first = await change('one', made.updated);
+  assert.equal(first.status, 200);
+  assert.equal((await change('two', made.updated)).status, 409);
+  assert.equal((await change('two', (await first.json()).updated)).status, 200);
+});
+
+test('a cancelled page can be deleted, and nobody else gets its address', async () => {
+  const { slug, key } = await studios.create(PAGE);
+  await studios.subscription('sub_1', time, { status: 'active', slug });
+  await assert.rejects(studios.remove(slug, key), { status: 409 });
+  await studios.subscription('sub_1', time + 1, { status: 'active', ends: time + 300 * DAY });
+  await studios.remove(slug, key);
+  assert.equal(await studios.find(slug), null);
+  assert.notEqual((await studios.create(PAGE)).slug, slug);
+});
+
+test('a cancelled subscription ends, even when Stripe’s last message is lost', async () => {
+  const { slug } = await studios.create(PAGE);
+  const status = async () => studios.status(await studios.find(slug));
+  const ends = time + 30 * DAY;
+  await studios.subscription('sub_1', time, { status: 'active', ends, slug });
+  time = ends + 2 * DAY;
+  assert.equal((await status()).state, 'paid');
+  time = ends + 4 * DAY;
+  const { state, stopped } = await status();
+  assert.deepEqual([state, stopped], ['paused', ends]);
+  // Stripe never continues one that has ended.
+  await studios.subscription('sub_1', time, { status: 'canceled' });
+  await studios.subscription('sub_1', time, { status: 'active' });
+  assert.equal((await status()).state, 'paused');
+});
+
+test('a page that is paid for while old ones are deleted is kept', async () => {
+  const { slug } = await studios.create(PAGE);
+  time += (PLAN.trialDays + PLAN.keptDays + 1) * DAY;
+  const all = studios.all.bind(studios);
+  studios.all = async () => {
+    const found = await all();
+    await studios.subscription('sub_1', time, { status: 'active', slug });
+    return found;
+  };
+  assert.deepEqual(await studios.cleanUp(), []);
+  assert.ok(await studios.find(slug));
 });
 
 /** A store that decides about simultaneous writes as Netlify does. The local one does not. */
@@ -357,6 +413,13 @@ test('the script for the owner lists, extends, connects and removes pages', asyn
   assert.equal(await run(studios, ['attach', 'sub_lost', slug]), 'sub_lost now pays for fern-and-clay.');
   assert.match(await run(studios, ['list']), / paid\n\n1 pages, 1 paying/);
   await assert.rejects(run(studios, ['remove', slug]), { status: 409 });
+  const { slug: other } = await studios.create({ ...PAGE, config: { ...CONFIG, name: 'Other' } });
+  await run(studios, ['attach', 'sub_lost', other]);
+  assert.equal((await studios.status(await studios.find(slug))).paid, false);
+  await run(studios, ['attach', 'sub_lost', slug]);
+  await studios.subscription('sub_none', time, { status: 'active' });
+  assert.match(await run(studios, ['list']), /pay for no page.*: sub_none$/);
+  for (const days of ['0', '-3', '100000000', '1.5']) await assert.rejects(run(studios, ['extend', slug, days]), { status: 400 });
   await studios.subscription('sub_lost', time + 1, { status: 'canceled' });
   await run(studios, ['remove', slug]);
   assert.equal(await studios.find(slug), null);

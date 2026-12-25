@@ -35,6 +35,7 @@ const WIDER_WORDS = new Map(
   Object.entries(WIDER).map(([name, stems]) => [form(name), stems.map(words)]),
 );
 const LIST_WORDS = new Set([...ONLY_ON_LISTS].map(form));
+const LIST_GROUPS = [...GROUPS.filter(({ id }) => !KINDS.some((kind) => kind.id === id)), ...KINDS];
 const EXAMPLES = 3;
 const MAX_ITEMS = 5000;
 
@@ -50,6 +51,10 @@ function inOrder(present, wanted) {
   for (const word of present) if (word === wanted[next]) next++;
   return next === wanted.length;
 }
+
+/** Whether a name of the ingredient begins with the words. */
+const startsWith = ({ name, aliases }, wanted) =>
+  [name, ...aliases].some((each) => indexOfSequence(words(each), wanted) === 0);
 
 /** The color index number that a name is or stands for: "CI 45410" and "Red 27". */
 function colorNumber(name) {
@@ -71,14 +76,18 @@ function botanicalNames(list) {
   return best.botanical.map((stem) => [...list.slice(0, best.at), ...stem, ...rest]);
 }
 
+const FAMILY = /^(?:products?|derivatives?|derived|ingredients?|compounds?|based|esters?|salts?)$/;
+// "Unrefined shea butter", "any seaweed" and "red dye 40".
+const REMARK =
+  /^(?:un)?(?:refined|processed)$|^(?:raw|organic|natural|pure|virgin|extra|cold|pressed|expeller|certified|any|all|every|kinds?|types?|forms?|of|in|and|other|dye|artificial|synthetic)$/;
+
 /**
  * "nut oils" as "nut oil", "strawberries" as "strawberry", and "soy products" as "soy". The last
  * is a `family`: a name for whatever is made from something.
  */
 function simpler(list) {
-  const kept = list.filter(
-    (word) => !/^(?:products?|derivatives?|ingredients?|compounds?|based|derived)$/.test(word),
-  );
+  const named = list.filter((word) => !REMARK.test(word));
+  const kept = named.filter((word) => !FAMILY.test(word));
   const text = kept
     .map((word) =>
       word
@@ -87,19 +96,21 @@ function simpler(list) {
         .replace(/^(.{3,}(?:o|ch|sh|x))e$/, '$1'),
     )
     .join(' ');
-  return { text, family: kept.length < list.length };
+  return { text, family: kept.length < named.length };
 }
 
-/** The names in "Vitamin E (tocopherol)", "Phthalates (DBP, DEP)", "SLS/SLES" and "SLS and SLES". */
-function severalNames(name) {
-  const [, first, more] = /^([^()]+?)\s*\(([^()]+)\)$/.exec(name) ?? [];
-  return first
-    ? [first, ...more.split(/\s*[,;/]\s*|\s+(?:and|or|&)\s+/)]
-    : name.split(/\s*\/\s*|\s+(?:and|or|&)\s+/);
+/** "Vitamin E (tocopherol)" and "Phthalates (DBP, DEP)": the name, and what the brackets hold. */
+function bracketed(name) {
+  const [, first, inside] = /^([^()]+?)\s*\(([^()]+)\)$/.exec(name) ?? [];
+  return first ? { first, inside: apart(inside, /\s*[,;/]\s*|\s+(?:and|or|&)\s+/) } : null;
 }
+
+/** The parts of "SLS/SLES", "SLS and SLES" and "Red 27 & 40". */
+const joined = (name) => apart(name, /\s*\/\s*|\s+(?:and|or|&)\s+/);
+const apart = (text, separator) => text.split(separator).map((part) => part.trim()).filter(Boolean);
 
 export class ListChecker extends Checker {
-  constructor(names, groups = [...GROUPS, ...KINDS]) {
+  constructor(names, groups = LIST_GROUPS) {
     super(names, groups);
     this.items = new Map();
     this.meant = new Map();
@@ -114,7 +125,8 @@ export class ListChecker extends Checker {
    * What a name on a list stands for. Its `kind` is a `group`, an `ingredient` that labels print
    * by one of `names`, `words` that occur in the names of `count` ingredients, `both` for two or
    * more that count only together ("Cetearyl Alcohol + Ceteareth-20"), `either` for several in one
-   * line ("SLS/SLES"), or `unknown` when labels use no such name. A `suggestion` is the known name that a misspelling is closest to. `broad` means
+   * line ("SLS/SLES"; `missing` are those that labels do not use), or `unknown` when labels use no
+   * such name. A `suggestion` is the known name that a misspelling is closest to. `broad` means
    * that names alone cannot rule it out.
    */
   describe(name) {
@@ -135,6 +147,11 @@ export class ListChecker extends Checker {
     const broad = BROAD_WORDS.has(text);
     const ingredient = WHOLE_PLANTS.has(text) ? null : this.names.identify(name);
     const labels = this.labelNames(name);
+    // A name of its own, such as "Fragrance/Parfum" or "Salicylic acid (BHA)", is not taken apart.
+    if (!OTHER_NAMES.has(text)) {
+      const several = this.remarked(name) ?? this.several(name, literal, ingredient);
+      if (several) return several;
+    }
     if (ingredient && !labels.includes(ingredient.name)) labels.unshift(ingredient.name);
     // A color that the names data lacks is still found by its number.
     if (color && !labels.length) labels.push(name);
@@ -163,10 +180,16 @@ export class ListChecker extends Checker {
       return { kind: 'both', parts, names: parts, count: parts.length };
     const found = this.known(literal, plants);
     const item = { literal, plants, broad, count: found.length };
-    if (found.length)
-      return { ...item, kind: 'words', names: found.slice(0, EXAMPLES).map((i) => i.name) };
-    const any = this.either(name);
-    if (any) return any;
+    if (found.length) {
+      // "Kiwi" when all that has the word is a ferment with it: labels mostly write the plant otherwise.
+      const isAside = !plants.length && !found.some((i) => startsWith(i, literal));
+      return {
+        ...item,
+        kind: 'words',
+        names: found.slice(0, EXAMPLES).map((i) => i.name),
+        broad: broad || isAside,
+      };
+    }
     const simple = simpler(literal);
     const other = simple.text && simple.text !== text ? this.describe(simple.text) : item;
     if (other.kind === 'group') return other;
@@ -181,28 +204,69 @@ export class ListChecker extends Checker {
     return { ...item, kind: 'unknown', names: [], suggestion };
   }
 
-  /** Several names in one line, of which each counts. What isn't a name, such as a remark, is left out. */
-  either(name) {
-    const parts = severalNames(name).filter(Boolean);
-    if (parts.length < 2) return null;
-    const isRemark = /\($/.test(name.slice(0, parts[0].length + 2).trim());
-    const known = parts.filter((part) => {
-      const { kind, plants } = this.describe(part);
-      return kind === 'group' || kind === 'ingredient' || (isRemark && kind === 'words' && plants.length > 0);
+  /** A name with a remark in brackets, which can hold further names, or null. */
+  remarked(name) {
+    const { first, inside } = bracketed(name) ?? {};
+    if (!first) return null;
+    const main = this.describe(first);
+    const others = inside.filter((part) => {
+      const { kind } = this.describe(part);
+      // "DMDM Hydantoin (formaldehyde releaser)" says what it is, not that all of them count.
+      if (kind === 'group') return main.kind !== 'ingredient';
+      return kind === 'ingredient' || (kind === 'words' && (main.kind === 'unknown' || this.isSure(part)));
     });
-    if (!known.length || (!isRemark && known.length < parts.length)) return null;
+    if (main.kind === 'unknown') return others.length ? this.either(others) : null;
+    return others.length ? this.either([first, ...others]) : main;
+  }
+
+  /** The names in a line such as "Wheat/gluten", or null when it is one name. */
+  several(name, literal, ingredient) {
+    const parts = joined(name);
+    if (parts.length < 2 || /^\s*(?:f\s*)?d\s*&\s*c\b/i.test(name)) return null;
+    // "Caprylic/Capric" is one name on labels, unlike "soy/milk".
+    const isPrinted = this.known(literal, []).some((i) =>
+      [i.name, ...i.aliases].some((each) => key(each).includes(key(name))),
+    );
+    const isSame = ingredient && parts.every((part) => this.names.identify(part) === ingredient);
+    if (isSame || (ingredient && isPrinted)) return null;
+    // Beside AHAs, it is not the antioxidant that labels call BHA.
+    const hasAcids = parts.some((part) => /^ahas?$/i.test(part));
+    const all = parts.map((part) =>
+      hasAcids && /^bhas?$/i.test(part) ? 'Beta hydroxy acid' : this.completed(part, parts),
+    );
+    const known = all.filter((part) => this.describe(part).kind !== 'unknown');
+    if (!known.length || (isPrinted && !all.every((part) => this.isSure(part)))) return null;
+    return this.either(known, all.filter((part) => !known.includes(part)));
+  }
+
+  /** "40" in "Red 27 and 40" as "Red 40", and "alpha" in "alpha/beta hydroxy acids" with its acids. */
+  completed(part, parts) {
+    if (this.isSure(part)) return part;
+    const start = parts[0].split(/\s+/).slice(0, -1).join(' ');
+    const end = parts.at(-1).split(/\s+/).slice(1).join(' ');
+    return [`${start} ${part}`, `${part} ${end}`].find((name) => this.isSure(name.trim())) ?? part;
+  }
+
+  /** Whether a name stands for something certain, not only for words that some names contain. */
+  isSure(name) {
+    const { kind, plants, color } = this.describe(name);
+    return kind === 'group' || kind === 'ingredient' || Boolean(color) || (kind === 'words' && plants.length > 0);
+  }
+
+  either(parts, missing = []) {
     return {
       kind: 'either',
-      parts: known,
-      names: known,
-      count: known.length,
-      broad: known.some((part) => this.describe(part).broad),
+      parts,
+      names: parts,
+      missing,
+      count: parts.length,
+      broad: parts.some((part) => this.describe(part).broad),
     };
   }
 
   /** Whether a fragrance blend can contain the ingredient without saying so. */
   isScent(ids) {
-    const scents = GROUPS.find((group) => group.id === 'fragrance-allergens');
+    const scents = KINDS.find((group) => group.id === 'fragrance-allergens');
     return [...ids].some((id) => scents.includes(id) && !FRAGRANCE.test(id));
   }
 
@@ -228,7 +292,8 @@ export class ListChecker extends Checker {
       else {
         const others = botanicalNames(words(entry.raw)).map((name) => name.join(' '));
         // "Vitamin E (Tocopherol)" names it twice.
-        if (entry.raw.includes('(')) others.push(...severalNames(entry.raw));
+        const { first, inside = [] } = bracketed(entry.raw) ?? {};
+        if (first) others.push(first, ...inside);
         for (const name of others) {
           const found = this.names.identify(name);
           if (found) ids.push(found.id);
@@ -286,7 +351,9 @@ export class ListChecker extends Checker {
       for (const i of entries) seen.add(i);
       if (entries.length || finding.kind === 'unknown') found.push({ ...finding, entries });
     }
-    if (!found.length && item.broad)
+    if (!found.length && item.missing?.length)
+      found.push({ kind: 'unknown', how: 'unknown', detail: `Labels don’t use ${item.missing.join(', ')}.`, entries: [] });
+    else if (!found.length && item.broad)
       found.push({
         kind: 'unknown',
         how: 'broad',

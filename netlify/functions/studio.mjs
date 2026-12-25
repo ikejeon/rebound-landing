@@ -13,13 +13,13 @@ export const config = {
   rateLimit: { windowLimit: 40, windowSize: 60, aggregateBy: ['ip', 'domain'] },
 };
 
-export default (request, { params }) =>
+export default (request, { params, ip }) =>
   respond(async () => {
     const studios = openStudios();
     const slug = params?.slug;
     if (!slug) {
       if (request.method !== 'POST') throw new Refusal(405, 'Use POST to make a page.');
-      const studio = await studios.create(await sent(request));
+      const studio = await studios.create(await sent(request), ip);
       return json({ key: studio.key, ...(await view(studios, studio)) }, 201);
     }
     const key = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
@@ -38,12 +38,12 @@ export default (request, { params }) =>
 
 /** What someone with the edit link sees. */
 async function view(studios, studio) {
-  const { slug, config: page, email, trialEnds } = studio;
+  const { slug, config: page, email, trialEnds, updated } = studio;
   const [{ state, pastDue, ends }, counts] = await Promise.all([
     studios.status(studio),
     studios.counts(slug),
   ]);
-  return { slug, config: page, email, trialEnds, state, pastDue, ends, counts, pay: payLinks(studio) };
+  return { slug, config: page, email, trialEnds, updated, state, pastDue, ends, counts, pay: payLinks(studio) };
 }
 
 /** Stripe's pages to subscribe and to manage a subscription; null until they are set up. */

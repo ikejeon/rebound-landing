@@ -1,5 +1,5 @@
 /** The page that offers studios a page of their own, and makes it. */
-import { $, h, memory } from './dom.js';
+import { $, fill, h, memory } from './dom.js';
 import { startBuilder } from './studio-builder.js';
 
 const DRAFT = 'rebound-studio-draft';
@@ -9,7 +9,7 @@ const FINISH = `
 <h2>Make it live</h2>
 <div class="field"><label for="owner-email">Your email</label>
 <input id="owner-email" type="email" autocomplete="email" maxlength="254" required>
-<span class="hint">For your edit link and news about your page. Clients don’t see it.</span>
+<span class="hint">So that we can reach you about your page. Clients don’t see it.</span>
 <span class="problem" data-field="owner" hidden></span></div>
 <p class="small">Free for 14 days, without a card. If you don’t subscribe, the page switches off and nothing is charged. By making a page you agree to the <a href="/terms-of-service" target="_blank">terms</a>.</p>
 <p><button class="button" type="submit">Make my page</button></p>
@@ -39,7 +39,14 @@ form.addEventListener('submit', async (event) => {
   problem.hidden = true;
   builder.complain([]);
   button.disabled = true;
-  await builder.settle();
+  try {
+    await builder.settle();
+  } catch (error) {
+    problem.textContent = error.message;
+    problem.hidden = false;
+    button.disabled = false;
+    return;
+  }
   try {
     const response = await fetch('/api/studio', {
       method: 'POST',
@@ -84,7 +91,8 @@ async function tell({ slug, email: address, config }) {
 
 const pages = memory.get(PAGES) ?? [];
 if (pages.length)
-  $('#your-pages').replaceChildren(
+  fill(
+    $('#your-pages'),
     'Your pages: ',
     ...pages.flatMap(({ slug, key, name }, i) => [
       i ? ', ' : '',

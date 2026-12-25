@@ -1,5 +1,5 @@
 /** A studio's own view of its page: how to share it, how it is used, paying, and changing it. */
-import { $, copy, h, listed, memory, plural } from './dom.js';
+import { $, copy, fill, h, listed, memory, plural } from './dom.js';
 import { PLAN, SUPPORT } from './plan.js';
 import { startBuilder } from './studio-builder.js';
 import { renderSVG } from './vendor/uqr.js';
@@ -34,7 +34,7 @@ async function request(method, body) {
 }
 
 function notice(title, ...content) {
-  main.replaceChildren(h('div', { class: 'article' }, h('h1', {}, title), content));
+  fill(main, h('div', { class: 'article' }, h('h1', {}, title), content));
 }
 
 /** The page from the link, or the last one that this browser has edited. */
@@ -46,7 +46,13 @@ function chosen() {
 
 function keep(name) {
   const others = (memory.get(PAGES) ?? []).filter((page) => page.slug !== slug);
-  memory.set(PAGES, name ? [{ slug, key, name }, ...others] : others);
+  memory.set(PAGES, [{ slug, key, name }, ...others]);
+}
+
+/** Only with this key: a link that was copied wrong must not take the place of a good one. */
+function forget() {
+  const others = (memory.get(PAGES) ?? []).filter((page) => page.slug !== slug || page.key !== key);
+  memory.set(PAGES, others);
 }
 
 async function open() {
@@ -64,7 +70,7 @@ async function open() {
   try {
     show(await request('GET'));
   } catch (error) {
-    if (error.status === 404) keep(null);
+    if (error.status === 404) forget();
     notice(
       error.status === 404 ? 'This edit link doesn’t work' : 'Your page couldn’t be loaded',
       h('p', {}, error.status ? error.message : 'Check your connection and reload.'),
@@ -80,7 +86,8 @@ function show(studio) {
   const link = `${location.origin}/s/${slug}`;
   const edit = `${location.origin}/studio/edit/#${slug}.${key}`;
   const plan = h('section', { id: 'plan', 'aria-live': 'polite' });
-  main.replaceChildren(
+  fill(
+    main,
     h(
       'div',
       { class: 'wide section-top stack' },
@@ -135,7 +142,8 @@ function showPlan(plan, { state, pastDue, ends, trialEnds, pay }) {
     : h('p', {}, 'To change or cancel your subscription, write to ', h('a', { href: `mailto:${SUPPORT}` }, SUPPORT), '.');
   const box = (kind, title, ...rest) =>
     h('div', { class: `verdict ${kind}` }, h('h2', {}, title), rest);
-  plan.replaceChildren(
+  fill(
+    plan,
     ...{
       trial: () => [
         box('', `Free until ${day(trialEnds)}`, h('p', {}, `${plural(left, 'day')} left. Without a subscription the page switches off then, and we keep it for ${PLAN.keptDays} days.`)),
@@ -160,7 +168,7 @@ function showPlan(plan, { state, pastDue, ends, trialEnds, pay }) {
 async function waitForPayment(plan, studio) {
   history.replaceState(null, '', location.pathname + location.hash);
   for (let i = 0; studio.state !== 'paid' && i < 20; i++) {
-    if (!i) plan.replaceChildren(h('p', { class: 'verdict' }, 'Thank you. Waiting for the payment to be confirmed…'));
+    if (!i) fill(plan, h('p', { class: 'verdict' }, 'Thank you. Waiting for the payment to be confirmed…'));
     await new Promise((resolve) => setTimeout(resolve, 2000));
     studio = await request('GET').catch(() => studio);
   }
@@ -174,7 +182,7 @@ async function waitForPayment(plan, studio) {
 function sharing(link, config) {
   const svg = renderSVG(link, { border: 2, ecc: 'M' });
   const picture = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  const embed = `<iframe src="${link}" title="Check a product" style="width:100%;height:900px;border:0"></iframe>`;
+  const embed = `<iframe src="${link}" title="Check a product" allow="clipboard-write" style="width:100%;height:900px;border:0"></iframe>`;
   return h(
     'section',
     { class: 'stack' },
@@ -238,6 +246,7 @@ function usage(counts) {
 function editor(studio) {
   const form = $('#builder');
   let saved = '';
+  let { updated } = studio;
   const said = (text, bad) => {
     const place = $('#save-note', form);
     place.textContent = text;
@@ -266,16 +275,19 @@ function editor(studio) {
     button.disabled = true;
     said('', false);
     builder.complain([]);
-    await builder.settle();
     try {
-      const next = await request('PUT', { config: builder.entered(), email: email.value.trim() });
+      await builder.settle();
+      const sent = { config: builder.entered(), email: email.value.trim(), updated };
+      const next = await request('PUT', sent);
+      ({ updated } = next);
       saved = state();
       keep(next.config.name);
       $('h1', main).textContent = next.config.name;
       said('Saved. Your page shows the changes now.', false);
     } catch (error) {
       builder.complain(error.problems ?? []);
-      said(error.status ? error.message : 'Not saved. Check your connection and try again.', true);
+      const isOffline = error instanceof TypeError || error instanceof SyntaxError;
+      said(isOffline ? 'Not saved. Check your connection and try again.' : `Not saved. ${error.message}`, true);
     } finally {
       button.disabled = false;
     }
@@ -300,7 +312,7 @@ function removal({ config }) {
             if (!confirm(`Delete the page of ${config.name}? This can’t be undone.`)) return;
             try {
               await request('DELETE');
-              keep(null);
+              forget();
               history.replaceState(null, '', location.pathname);
               notice('Your page is deleted', h('p', {}, h('a', { href: '/studio/' }, 'Make a new one')));
             } catch (error) {

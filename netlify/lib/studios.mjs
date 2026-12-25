@@ -3,7 +3,8 @@
  *
  * - `studios`: one record per page, by its slug
  * - `subscriptions`: what Stripe last said about each subscription, by its ID
- * - `counts`: how often each page was used in a month, and how many pages were made in a day
+ * - `counts`: how often each page was used in a month, how many pages were made in a day, and the
+ *   addresses of deleted pages, which nobody else gets
  *
  * There are no accounts. Whoever has the key of a page can edit it; only its hash is kept.
  */
@@ -13,7 +14,10 @@ import { isEmail, line, readConfig } from '../../public/js/studio-config.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 // A studio starts a page once. Far more of them on one day are not studios.
-export const NEW_PAGES_A_DAY = 100;
+export const NEW_PAGES_A_DAY = 1000;
+export const NEW_PAGES_EACH = 20;
+// Stripe reports the end of a cancelled subscription. This is how long it may be late.
+const GRACE = 3 * DAY;
 const MAX_TRIES = 8;
 const LIVE = new Set(['active', 'trialing', 'past_due']);
 const RESERVED = new Set(['sample']);
@@ -78,19 +82,26 @@ export class Studios {
     return this.stores.studios.get(slug, { type: 'json', consistency: 'strong' });
   }
 
-  /** Makes a page and returns its record with the `key` to edit it, which is shown only now. */
-  async create(input) {
+  /**
+   * Makes a page and returns its record with the `key` to edit it, which is shown only now. `from`
+   * is the network address that asks: one of them can't use up what all may make in a day.
+   */
+  async create(input, from = '') {
     const { config, email } = this.checked(input);
-    await this.change(this.stores.counts, `new/${new Date(this.now()).toISOString().slice(0, 10)}`, (day) => {
-      if ((day?.pages ?? 0) >= NEW_PAGES_A_DAY)
+    const today = new Date(this.now()).toISOString().slice(0, 10);
+    const sender = hash(`${today} ${from}`).slice(0, 16);
+    await this.change(this.stores.counts, `new/${today}`, (day) => {
+      const { pages = 0, senders = {} } = day ?? {};
+      if (pages >= NEW_PAGES_A_DAY || (senders[sender] ?? 0) >= NEW_PAGES_EACH)
         throw new Refusal(503, 'Too many pages were made today. Please try again tomorrow.');
-      return { pages: (day?.pages ?? 0) + 1 };
+      return { pages: pages + 1, senders: { ...senders, [sender]: (senders[sender] ?? 0) + 1 } };
     });
     const key = randomBytes(16).toString('base64url');
     const created = this.now();
     const base = slugFor(config.name) || 'studio';
+    const isTaken = RESERVED.has(base) || (await this.stores.counts.get(`gone/${base}`));
     for (let i = 0; i < MAX_TRIES; i++) {
-      const slug = i || RESERVED.has(base) ? `${base}-${randomBytes(2).toString('hex')}` : base;
+      const slug = i || isTaken ? `${base}-${randomBytes(2).toString('hex')}` : base;
       const studio = {
         slug,
         keyHash: hash(key),
@@ -128,12 +139,17 @@ export class Studios {
   async edit(slug, key, input) {
     await this.open(slug, key);
     const { config, email } = this.checked(input);
-    return this.existing(slug, (studio) => ({ ...studio, config, email, updated: this.now() }));
+    return this.existing(slug, (studio) => {
+      if (input.updated && input.updated !== studio.updated)
+        throw new Refusal(409, 'This page was changed in another window. Reload to see it, then make your change again.');
+      return { ...studio, config, email, updated: Math.max(this.now(), studio.updated + 1) };
+    });
   }
 
   async remove(slug, key) {
     const studio = await this.open(slug, key);
-    if ((await this.status(studio)).paid)
+    const { paid, ends } = await this.status(studio);
+    if (paid && !ends)
       throw new Refusal(409, 'Cancel your subscription first. Then you can delete the page.');
     await this.erase(slug);
   }
@@ -141,6 +157,8 @@ export class Studios {
   async erase(slug) {
     const { blobs } = await this.stores.counts.list({ prefix: `checks/${slug}/` });
     await Promise.all(blobs.map(({ key }) => this.stores.counts.delete(key)));
+    // Its link can still be on cards and profiles, so no other studio gets this address.
+    await this.stores.counts.setJSON(`gone/${slug}`, true);
     await this.stores.studios.delete(slug);
   }
 
@@ -152,7 +170,9 @@ export class Studios {
       ),
     );
     const known = subscriptions.filter(Boolean);
-    const live = known.filter(({ status }) => LIVE.has(status));
+    const live = known.filter(
+      ({ status, ends }) => LIVE.has(status) && !(ends && ends + GRACE < this.now()),
+    );
     const paid = live.length > 0;
     const trial = !paid && studio.trialEnds > this.now();
     return {
@@ -164,7 +184,10 @@ export class Studios {
       ends: paid && live.every(({ ends }) => ends) ? Math.max(...live.map(({ ends }) => ends)) : null,
       stopped: paid
         ? null
-        : Math.max(studio.trialEnds, ...known.filter(({ paidOnce }) => paidOnce).map(({ at }) => at)),
+        : Math.max(
+            studio.trialEnds,
+            ...known.filter(({ paidOnce }) => paidOnce).map(({ status, at, ends }) => (LIVE.has(status) ? ends : at)),
+          ),
     };
   }
 
@@ -181,7 +204,8 @@ export class Studios {
       const next = counts ?? { checks: 0, verdicts: {}, items: {} };
       next.checks++;
       next.verdicts[verdict] = (next.verdicts[verdict] ?? 0) + 1;
-      for (const name of listed) next.items[name] = (next.items[name] ?? 0) + 1;
+      for (const name of listed)
+        next.items[name] = (Object.hasOwn(next.items, name) ? next.items[name] : 0) + 1;
       return next;
     });
     return true;
@@ -208,7 +232,8 @@ export class Studios {
       const next = known ?? { slug: null, customer: null, status: 'incomplete', at: 0, ends: null };
       if (page) next.slug ??= page;
       if (customer) next.customer = customer;
-      if (at >= next.at && status) Object.assign(next, { status, at, ends: ends ?? null });
+      // Stripe never continues one that has ended.
+      if (at >= next.at && status && next.status !== 'canceled') Object.assign(next, { status, at, ends: ends ?? null });
       if (LIVE.has(next.status)) next.paidOnce = true;
       return next;
     });
@@ -239,11 +264,31 @@ export class Studios {
 
   /** Deletes pages that nobody has paid for in a long time. */
   async cleanUp() {
-    const old = (await this.all()).filter(
-      ({ status }) => !status.live && status.stopped + PLAN.keptDays * DAY < this.now(),
-    );
-    for (const { slug } of old) await this.erase(slug);
-    return old.map(({ slug }) => slug);
+    const isOld = ({ live, stopped }) => !live && stopped + PLAN.keptDays * DAY < this.now();
+    const deleted = [];
+    for (const { slug } of (await this.all()).filter(({ status }) => isOld(status))) {
+      // Someone may have paid since the list was made.
+      const studio = await this.find(slug);
+      if (!studio || !isOld(await this.status(studio))) continue;
+      await this.erase(slug);
+      deleted.push(slug);
+    }
+    const today = `new/${new Date(this.now()).toISOString().slice(0, 10)}`;
+    const { blobs } = await this.stores.counts.list({ prefix: 'new/' });
+    for (const { key } of blobs) if (key < today) await this.stores.counts.delete(key);
+    return deleted;
+  }
+
+  /** Subscriptions that are running but pay for no page: bought without a page, or for a deleted one. */
+  async unattached() {
+    const { blobs } = await this.stores.subscriptions.list();
+    const found = [];
+    for (const { key: id } of blobs) {
+      const record = await this.stores.subscriptions.get(id, { type: 'json', consistency: 'strong' });
+      if (!record || !LIVE.has(record.status) || record.ends) continue;
+      if (!record.slug || !(await this.find(record.slug))) found.push(id);
+    }
+    return found;
   }
 
   /** For the owner: a new key for a page whose edit link was lost. The old link stops working. */
@@ -262,10 +307,16 @@ export class Studios {
   /** For the owner: the page that a subscription pays for, when it was bought without its link. */
   async attach(id, slug) {
     await this.existing(slug, () => null);
+    let before = null;
     await this.change(this.stores.subscriptions, id, (known) => {
       if (!known) throw new Refusal(404, `Stripe has not reported a subscription ${id}.`);
+      before = known.slug;
       return { ...known, slug };
     });
+    if (before && before !== slug)
+      await this.change(this.stores.studios, before, (studio) =>
+        studio && { ...studio, subscriptions: studio.subscriptions.filter((each) => each !== id) },
+      );
     return this.existing(slug, (studio) => ({
       ...studio,
       subscriptions: [...new Set([...studio.subscriptions, id])],
