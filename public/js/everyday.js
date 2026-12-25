@@ -157,7 +157,7 @@ ashwagandha = withania somnifera
 avocado = persea gratissima | persea americana
 babassu = orbignya oleifera | orbignya speciosa | orbignya phalerata | orbignya martiana | attalea speciosa
 babchi, bakuchi = psoralea corylifolia
-balsam of peru, balsam peru, peru balsam = myroxylon pereirae
+balsam of peru, balsam peru, peru balsam, peruvian balsam = myroxylon pereirae
 balsam of tolu, balsam tolu, tolu balsam = myroxylon balsamum
 bamboo = bambusa | phyllostachys
 banana = musa
@@ -184,6 +184,7 @@ blueberry = vaccinium angustifolium | vaccinium corymbosum | vaccinium virgatum
 borage = borago officinalis
 brazil nut = bertholletia excelsa
 brazil nuts = bertholletia excelsa | brazil nut
+broccoli = brassica oleracea italica
 burdock = arctium
 buriti = mauritia flexuosa
 cacao, chocolate = theobroma cacao | cocoa
@@ -192,10 +193,12 @@ cajeput, cajuput = melaleuca leucadendron | melaleuca cajaputi
 calendula = calendula
 camellia = camellia japonica | camellia oleifera
 camomile, chamomile = chamomilla | matricaria recutita | anthemis nobilis
+camphor oil = cinnamomum camphora oil
 candlenut = aleurites moluccanus
 canola = brassica campestris | brassica napus | rapeseed
 caraway = carum carvi
 cardamom = elettaria cardamomum
+carrageen = chondrus crispus
 carrageenan = chondrus crispus
 carrot = daucus carota
 cashew, cashew nuts = anacardium occidentale
@@ -218,6 +221,7 @@ clove = eugenia caryophyllus | eugenia caryophyllata | syzygium aromaticum
 cocoa = theobroma cacao
 cocoa bean = theobroma cacao seed
 coconut = cocos nucifera
+coconut nucifera = cocos nucifera
 coffee = coffea
 coffee bean = coffea seed
 colloidal oatmeal, oat, oatmeal, oats = avena | oatmeal | oats
@@ -274,6 +278,7 @@ holy basil, tulsi = ocimum sanctum | ocimum tenuiflorum
 honeysuckle = lonicera
 horse chestnut = aesculus hippocastanum
 horsetail = equisetum
+hyssop = hyssopus officinalis
 illipe = shorea stenoptera
 immortelle = helichrysum
 irish moss, irish sea moss, sea moss = chondrus crispus | fucus crispus
@@ -289,6 +294,7 @@ kokum = garcinia indica
 kombu = laminaria | saccharina | kjellmaniella
 kukui = aleurites moluccanus | aleurites moluccana
 labdanum = cistus ladaniferus
+lard = adeps suillus
 lavandin = lavandula hybrida | lavandula intermedia
 lavender = lavandula
 lemon = citrus limon | citrus limonum
@@ -343,8 +349,8 @@ oak moss, oakmoss = evernia prunastri
 olive = olea europaea
 onion = allium cepa
 opopanax, opoponax = opopanax chironium | commiphora erythrea
-orange, sweet orange = citrus aurantium dulcis | citrus sinensis
 orange blossom, orange flower = citrus aurantium flower | citrus sinensis flower
+orange, sweet orange = citrus aurantium dulcis | citrus sinensis
 oregano = origanum vulgare | origanum compactum | origanum heracleoticum
 orris = iris florentina | iris germanica | iris pallida
 palm = elaeis
@@ -386,6 +392,7 @@ rose petal = rosa damascena flower | rosa centifolia flower | rosa gallica flowe
 rosemary = rosmarinus officinalis | salvia rosmarinus
 rosewater = rosa damascena flower water | rosa centifolia flower water | rosa gallica flower water | rosa alba flower water | rosa rugosa flower water | rosa hybrid flower water
 rosewood = aniba rosaeodora | aniba rosodora
+rue = ruta graveolens
 rye = secale cereale
 sacha inchi = plukenetia volubilis
 safflower = carthamus tinctorius
@@ -410,6 +417,7 @@ sweet potato = ipomoea batatas
 tamanu = calophyllum inophyllum | calophyllum tacamahaca
 tangerine = citrus tangerina | citrus reticulata | citrus nobilis
 tansy = tanacetum vulgare
+tarragon = artemisia dracunculus
 tea tree = melaleuca alternifolia
 thyme = thymus vulgaris | thymus zygis | thymus serpyllum | thymus serpillum | thymus citriodorus | thymus capitatus | thymus mastichina | thymus quinquecostatus
 tomato = solanum lycopersicum | lycopersicon esculentum
@@ -441,10 +449,15 @@ yuzu = citrus junos
  * so. The names that do say so are found, but a label without them is never called clear.
  */
 export const BROAD = new Set([
+  'petroleum',
+  'plant oil',
+  'plant oils',
+  'vegetable oils',
   'almond',
   'balsam of peru',
   'balsam peru',
   'peru balsam',
+  'peruvian balsam',
   'barley',
   'citrus',
   'coconut',
@@ -482,57 +495,220 @@ export const BROAD = new Set([
 ]);
 
 /** Other names of ingredients, by the names that labels print. */
-export const NAMES = {
-  'acetylated wool fat': ['Acetylated Lanolin'],
-  bha: ['BHA', 'Salicylic Acid'],
-  'beta hydroxy acid': ['Salicylic Acid'],
-  carmine: ['CI 75470', 'Cochineal'],
-  'carrageenan gum': ['Carrageenan'],
-  'carrageenan moss': ['Chondrus Crispus', 'Chondrus Crispus Extract', 'Chondrus Crispus Powder', 'Carrageenan'],
-  'cera flava': ['Beeswax'],
-  'ci 77718': ['Talc'],
-  cmit: ['Methylchloroisothiazolinone'],
-  cochineal: ['Cochineal', 'CI 75470'],
-  'cocoa seed butter': ['Theobroma Cacao Seed Butter'],
-  colophonium: ['Rosin'],
-  colophony: ['Rosin'],
-  'dioctyl sodium sulfosuccinate': ['Diethylhexyl Sodium Sulfosuccinate'],
-  'docusate sodium': ['Diethylhexyl Sodium Sulfosuccinate'],
-  gms: ['Glyceryl Stearate', 'Glyceryl Stearate SE'],
-  'glyceryl stearate': ['Glyceryl Stearate', 'Glyceryl Stearate SE'],
-  'glyceryl-3 diisostearate': ['Polyglyceryl-3 Diisostearate'],
-  'kathon cg': ['Methylchloroisothiazolinone', 'Methylisothiazolinone'],
-  mci: ['Methylchloroisothiazolinone'],
-  meradimate: ['Menthyl Anthranilate'],
-  mi: ['Methylisothiazolinone'],
-  mit: ['Methylisothiazolinone'],
-  'natural red 4': ['CI 75470'],
-  'padimate o': ['Ethylhexyl Dimethyl PABA'],
-  'pg monostearate': ['Propylene Glycol Stearate', 'Propylene Glycol Stearate SE'],
-  pgms: ['Propylene Glycol Stearate', 'Propylene Glycol Stearate SE'],
-  ppd: ['p-Phenylenediamine'],
-  'propylene glycol stearate': ['Propylene Glycol Stearate', 'Propylene Glycol Stearate SE'],
-  'ppg-2 myristyl propionate': ['PPG-2 Myristyl Ether Propionate'],
-  sles: ['Sodium Laureth Sulfate'],
-  sls: ['Sodium Lauryl Sulfate'],
-  'soy lecithin': ['Lecithin'],
-  'soya lecithin': ['Lecithin'],
-  'stearic acid tea': ['TEA-Stearate'],
-  talcum: ['Talc'],
-  'theobroma butter': ['Theobroma Cacao Seed Butter'],
-  'theobroma oil': ['Theobroma Cacao Seed Butter'],
-  'turkey red oil': ['Sulfated Castor Oil'],
-  vaseline: ['Petrolatum'],
-  'vitamin b3': ['Niacinamide'],
-  'vitamin b5': ['Panthenol', 'Pantothenic Acid'],
-  'vitamin e': ['Tocopherol', 'Tocopheryl Acetate'],
-  'wool alcohols': ['Lanolin Alcohol'],
-  'wool wax': ['Lanolin'],
-  'wool wax alcohols': ['Lanolin Alcohol'],
-};
+export const NAMES = table(`
+1,3-butanediol = Butylene Glycol
+1,3-propanediol = Propanediol
+2-hydroxybenzoic acid, beta hydroxy acid, beta hydroxy acid (bha), beta hydroxy acids, betahydroxy acid, bha (beta hydroxy acid), bha (salicylic acid), salicylic acid (bha) = Salicylic Acid
+2-phenoxyethanol = Phenoxyethanol
+4-mbc = 4-Methylbenzylidene Camphor
+acetic acid hexadecyl ester, hexadecanol acetate = Cetyl Acetate
+acetylated wool alcohols, lanolin alcohol acetate = Acetylated Lanolin Alcohol
+acetylated wool fat, acetylated wool wax, lanolin acetate = Acetylated Lanolin
+adeps lanae, anhydrous lanolin, hydrous lanolin, wool grease, wool wax = Lanolin
+agar agar = Agar
+ales = Ammonium Laureth Sulfate
+all-trans retinoic acid, tretinoin, vitamin a acid = Retinoic Acid
+alpha tocopherol, d-alpha tocopherol, dl-alpha tocopherol, mixed tocopherols = Tocopherol
+alpha-linolenic acid = Linolenic Acid
+als = Ammonium Lauryl Sulfate
+aluminum chloride hexahydrate = Aluminum Chloride
+amiloxate = Isoamyl P-Methoxycinnamate
+amyl cinnamaldehyde = Amyl Cinnamal
+artificial fragrance, synthetic fragrance = Fragrance
+beef tallow, tallow = Tallow | Adeps Bovis
+bemotrizinol, tinosorb s = Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine
+bentonite clay = Bentonite
+beta-carotene = Beta-Carotene | CI 40800 | CI 75130
+bha (butylated hydroxyanisole), butylated hydroxyanisole (bha) = BHA
+bisoctrizole, tinosorb m = Methylene Bis-Benzotriazolyl Tetramethylbutylphenol
+bmhca, lilial = Butylphenyl Methylpropional
+borax, sodium tetraborate = Sodium Borate
+bp-3 = Benzophenone-3
+c12-15 alcohols benzoate = C12-15 Alkyl Benzoate
+c12-15 alkyl octanoate = C12-15 Alkyl Ethylhexanoate
+candelilla wax = Euphorbia Cerifera Cera | Candelilla Cera
+capb = Cocamidopropyl Betaine
+capric/caprylic triglyceride, fractionated coconut oil, mct oil, medium chain triglycerides = Caprylic/Capric Triglyceride
+carbomer 940, carbopol = Carbomer
+carmine = CI 75470 | Cochineal
+carrageenan gum = Carrageenan
+carrageenan moss = Chondrus Crispus | Chondrus Crispus Extract | Chondrus Crispus Powder | Carrageenan
+castor seed oil = Ricinus Communis Seed Oil
+cera flava, white wax, yellow wax = Beeswax
+cetanol, n-hexadecanol, n-hexadecyl alcohol = Cetyl Alcohol
+cetearyl octanoate = Cetearyl Ethylhexanoate
+cetyl esters wax = Cetyl Esters
+cetyl octanoate = Cetyl Ethylhexanoate | Cetyl Caprylate
+cetyl stearyl alcohol, cetylstearyl alcohol = Cetearyl Alcohol
+china clay, kaolin clay = Kaolin
+ci 77718, hydrous magnesium silicate, talcum, talcum powder = Talc
+cinnamaldehyde, cinnamic aldehyde = Cinnamal
+cinnamic alcohol = Cinnamyl Alcohol
+cmit, mci = Methylchloroisothiazolinone
+cmit/mit, kathon, kathon cg = Methylchloroisothiazolinone | Methylisothiazolinone
+coal tar solution, liquor carbonis detergens = Coal Tar
+cochineal = Cochineal | CI 75470
+cocoa seed butter, theobroma butter, theobroma oil = Theobroma Cacao Seed Butter
+cod liver oil = Cod Liver Oil | Gadi Iecur Oil
+colophonium, colophony = Rosin
+cyclomethicone = Cyclomethicone | Cyclotetrasiloxane | Cyclopentasiloxane | Cyclohexasiloxane
+d-panthenol, dexpanthenol, pro-vitamin b5, provitamin b5 = Panthenol
+d4 = Cyclotetrasiloxane
+d5 = Cyclopentasiloxane
+d6 = Cyclohexasiloxane
+dbp = Dibutyl Phthalate
+dehp = Diethylhexyl Phthalate
+dep = Diethyl Phthalate
+dioctyl sodium sulfosuccinate, docusate, docusate sodium, sodium dioctyl sulfosuccinate, sodium docusate = Diethylhexyl Sodium Sulfosuccinate
+dioxybenzone = Benzophenone-8
+disodium monooleamido, disodium monooleamido peg 2 sulfosuccinate = Disodium Oleamido PEG-2 Sulfosuccinate
+dmp = Dimethyl Phthalate
+dodecoic acid, laurostearic acid = Lauric Acid
+ecamsule, mexoryl sx = Terephthalylidene Dicamphor Sulfonic Acid
+emu oil = Emu Oil | Dromiceius Oil
+ethoxylated lanolin = PEG-5 Lanolin | PEG-10 Lanolin | PEG-20 Lanolin | PEG-24 Lanolin | PEG-27 Lanolin | PEG-30 Lanolin | PEG-35 Lanolin | PEG-40 Lanolin | PEG-50 Lanolin | PEG-55 Lanolin | PEG-60 Lanolin | PEG-70 Lanolin | PEG-75 Lanolin | PEG-85 Lanolin | PEG-100 Lanolin | PEG-150 Lanolin
+ethylene glycol distearate = Glycol Distearate
+ethylene glycol monostearate = Glycol Stearate
+extra virgin coconut oil, virgin coconut oil = Cocos Nucifera Oil
+extra virgin olive oil = Olea Europaea Fruit Oil
+ferric ammonium ferrocyanide, ferric ferrocyanide, prussian blue = CI 77510
+fish liver oil = Fish Liver Oil | Piscum Iecur Oil
+fuller's earth = Solum Fullonum
+galaxolide = Hexamethylindanopyran
+germall 115 = Imidazolidinyl Urea
+germall ii = Diazolidinyl Urea
+germall plus = Diazolidinyl Urea | Iodopropynyl Butylcarbamate
+glycerin monostearate, glyceryl stearate, gms = Glyceryl Stearate | Glyceryl Stearate SE
+glyceryl stearate nse = Glyceryl Stearate
+glyceryl trioleate = Triolein
+glyceryl tristearate = Tristearin
+glyceryl-3 diisostearate, triglyceryl diisostearate = Polyglyceryl-3 Diisostearate
+goat milk = Goat Milk | Caprae Lac
+grain alcohol = Alcohol
+granactive retinoid, hpr = Hydroxypinacolone Retinoate
+guanine = Guanine | CI 75170
+hexanoic acid = Caproic Acid
+hexyl cinnamaldehyde = Hexyl Cinnamal
+hicc, lyral = Hydroxyisohexyl 3-Cyclohexene Carboxaldehyde
+homomenthyl salicylate = Homosalate
+honey extract = Honey Extract | Mel Extract
+hq = Hydroquinone
+hydrolyzed animal protein = Hydrolyzed Collagen
+hydroxyacetic acid = Glycolic Acid
+ipbc = Iodopropynyl Butylcarbamate
+isocetyl octanoate = Isocetyl Ethylhexanoate
+isohexadecanol, isopalmityl alcohol = Isocetyl Alcohol
+isopropyl linolate = Isopropyl Linoleate
+isotretinoin = Cis-Retinoic Acid
+kaolin = Kaolin | CI 77004
+l-ascorbic acid = Ascorbic Acid
+lanolin fatty acids = Lanolin Acid
+lanolin wax = Lanolin Wax | Lanolin Cera
+light mineral oil, liquid petrolatum, paraffin oil, white mineral oil = Paraffinum Liquidum
+liquid lanolin = Lanolin Oil
+mdbgn = Methyldibromo Glutaronitrile
+meradimate = Menthyl Anthranilate
+mercaptoacetic acid = Thioglycolic Acid
+mercury = Thimerosal | Mercuric Oxide | Phenyl Mercuric Acetate | Phenyl Mercuric Benzoate | Phenyl Mercuric Borate | Phenyl Mercuric Bromide | Phenyl Mercuric Chloride
+methylbenzene, toluol = Toluene
+mexoryl xl = Drometrizole Trisiloxane
+mi, mit = Methylisothiazolinone
+microcrystalline wax = Microcrystalline Wax | Cera Microcristallina
+mink oil = Mink Oil | Mustela Oil
+monoethanolamine = Ethanolamine
+n-butyl stearate = Butyl Stearate
+natural red 4 = CI 75470
+neopentyl glycol dioctanoate = Neopentyl Glycol Diethylhexanoate
+nicotinic acid = Niacin
+nonanoic acid = Pelargonic Acid
+octyl octanoate = Ethylhexyl Ethylhexanoate
+omc = Ethylhexyl Methoxycinnamate
+p-aminobenzoic acid, para-aminobenzoic acid = PABA
+padimate o = Ethylhexyl Dimethyl PABA
+para-phenylenediamine, paraphenylenediamine, ppd = P-Phenylenediamine | P-Phenylenediamine HCL | P-Phenylenediamine Sulfate
+parsol 1789 = Butyl Methoxydibenzoylmethane
+peg 200 = PEG-4 | PEG-200
+peg 200 dilaurate = PEG-4 Dilaurate
+peg 300 = PEG-6
+peg 400 = PEG-8 | PEG-400
+peg 400 monostearate = PEG-8 Stearate
+pentaerythrityl tetraoctanoate = Pentaerythrityl Tetraethylhexanoate
+petroleum = Petrolatum | Paraffinum Liquidum | Paraffin | Microcrystalline Wax | Cera Microcristallina
+pg dicaprylate/caprate, pg dicaprylate/dicaprate, propylene glycol dicaprylate/caprate = Propylene Glycol Dicaprylate/Dicaprate
+pg dipelargonate = Propylene Glycol Dipelargonate
+pg laurate = Propylene Glycol Laurate
+pg monostearate, pg stearate, pgms, propylene glycol stearate = Propylene Glycol Stearate | Propylene Glycol Stearate SE
+pitera = Galactomyces Ferment Filtrate
+polyoxyl 40 stearate = PEG-40 Stearate
+polytetrafluoroethylene, teflon = PTFE
+ppg myristyl propionate, ppg-2 myristyl propionate = PPG-2 Myristyl Ether Propionate
+precipitated sulfur = Sulfur
+propylene glycol dioctanoate = Propylene Glycol Diethylhexanoate | Propylene Glycol Dicaprylate
+retinaldehyde = Retinal
+retinol acetate = Retinyl Acetate
+retinol palmitate = Retinyl Palmitate
+rice bran wax = Oryza Sativa Bran Cera | Oryza Sativa Bran Wax
+rubbing alcohol = Isopropyl Alcohol
+sci = Sodium Cocoyl Isethionate
+sea salt = Sea Salt | Maris Sal
+sea water = Sea Water | Maris Aqua
+silk = Silk | Serica
+sles = Sodium Laureth Sulfate
+sls = Sodium Lauryl Sulfate
+sls/sles, sodium lauryl/laureth sulfate = Sodium Lauryl Sulfate | Sodium Laureth Sulfate
+slsa = Sodium Lauryl Sulfoacetate
+snail mucin = Snail Secretion Filtrate
+sodium alginate = Algin
+soft paraffin, vaseline, white soft paraffin, yellow soft paraffin = Petrolatum
+solulan 16 = Laneth-16 | Ceteth-16 | Oleth-16 | Steareth-16
+soy lecithin, soya lecithin = Lecithin
+span 20 = Sorbitan Laurate
+span 40 = Sorbitan Palmitate
+span 60 = Sorbitan Stearate
+span 80 = Sorbitan Oleate
+stearic acid tea, triethanolamine stearate = TEA-Stearate
+stearyl octanoate = Stearyl Ethylhexanoate | Stearyl Caprylate
+sunflower wax = Helianthus Annuus Seed Cera | Helianthus Annuus Seed Wax
+tert-butylhydroquinone = TBHQ
+tonalide = Acetyl Hexamethyl Tetralin
+tridecyl octanoate = Tridecyl Ethylhexanoate
+trioctanoin = Triethylhexanoin | Tricaprylin
+trolamine salicylate = TEA-Salicylate
+turkey red oil = Sulfated Castor Oil
+tween 40 = Polysorbate 40
+tween 60 = Polysorbate 60
+tween 80 = Polysorbate 80
+tweens = Polysorbate 20 | Polysorbate 21 | Polysorbate 40 | Polysorbate 60 | Polysorbate 61 | Polysorbate 65 | Polysorbate 80 | Polysorbate 81 | Polysorbate 85
+ultramarine violet = CI 77007
+undecenoic acid = Undecylenic Acid
+undecylic acid = Undecanoic Acid
+vegetable oil = Vegetable Oil | Olus Oil
+vitamin b3 = Niacinamide | Niacin
+vitamin b5 = Panthenol | Pantothenic Acid | Calcium Pantothenate | Sodium Pantothenate
+vitamin c palmitate = Ascorbyl Palmitate
+vitamin d = Cholecalciferol | Ergocalciferol
+vitamin d3 = Cholecalciferol
+vitamin e, vitamin e oil = Tocopherol | Tocopheryl Acetate
+vitamin e acetate = Tocopheryl Acetate
+vitamin f = Linoleic Acid | Linolenic Acid
+vitamin k = Phytonadione | Phytonadione Epoxide | Menadione | Menaquinone-7
+wool alcohols, wool wax alcohols = Lanolin Alcohol
+xylol = Xylene
+`);
 
-/** Words in the names of further ingredients that a known name covers, such as US alcohol grades. */
+/** Names that say less on a list than on a label, where they are one ingredient of their own. */
+export const ONLY_ON_LISTS = [
+  'glyceryl stearate',
+  'peg 200',
+  'peg 400',
+  'propylene glycol stearate',
+];
+
+/** Words in the names of further ingredients that a name covers, such as US alcohol grades. */
 export const WIDER = {
+  aluminium: ['aluminum'],
+  'dimethicone copolyol': ['peg dimethicone', 'ppg dimethicone'],
+  ppgs: ['ppg'],
   'alcohol denat': ['sd alcohol'],
   'alcohol denatured': ['sd alcohol'],
   'denatured alcohol': ['sd alcohol'],
@@ -578,9 +754,11 @@ const CHAINS = {
   tetradecanol: 'myristyl alcohol',
   hexadecanol: 'cetyl alcohol',
   octadecanol: 'stearyl alcohol',
+  eicosanol: 'arachidyl alcohol',
   docosanol: 'behenyl alcohol',
   octadecenol: 'oleyl alcohol',
   glycerol: 'glyceryl',
+  aluminium: 'aluminum',
 };
 const ACIDS = {
   propan: 'propion',
@@ -597,12 +775,22 @@ const ACIDS = {
   icosan: 'arachid',
   docosan: 'behen',
 };
-const ACID = new RegExp(`^(di)?(${Object.keys(ACIDS).join('|')})o(ate|ic)$`);
+const ACID = new RegExp(`^(di|(?:tri|tetra)(?!dec))?(${Object.keys(ACIDS).join('|')})o(ate|ic)$`);
 const MONO = /^mono(?=(?:caprate|caprylate|laurate|myristate|palmitate|stearate|isostearate|oleate|linoleate|behenate|ricinoleate)$)/;
 
-/** "Isopropyl tetradecanoate" as "isopropyl myristate"; the words as they are if nothing applies. */
+/**
+ * "Isopropyl tetradecanoate" as "isopropyl myristate"; the words as they are if nothing applies. An
+ * "octanoate" can be either of two: older names mostly mean the ethylhexanoate, chemists the caprylate.
+ */
 export function modern(list) {
-  const start = list[0] === '1' && list.length > 1 ? 1 : 0;
+  const names = [rename(list)];
+  const isEster = /octanoate$/.test(list.at(-1)) && !/^(?:sodium|potassium|calcium|magnesium|zinc)$/.test(list[0]);
+  if (isEster) names.push(rename(list.with(-1, list.at(-1).replace('octanoate', 'ethylhexanoate'))));
+  return names;
+}
+
+function rename(list) {
+  const start = /^[1n]$/.test(list[0]) && list.length > 1 ? 1 : 0;
   return list
     .slice(start)
     .map((word) => {
@@ -636,7 +824,7 @@ export const KINDS = [
     title: 'Retinoids',
     one: 'a form of vitamin A',
     many: 'forms of vitamin A',
-    name: /^(?:retinoids?|retinols|vitamin a(?: derivatives?)?|retin-?a)$/,
+    name: /^(?:retinoids?|retinols|vitamin a(?: derivatives?)?|retin[- ]?a)$/,
     member: /\bretin(?:al|am|o|yl)|\b(?:tretinoin|adapalene|tazarotene|trifarotene|vitamin a)\b/,
     typical: ['retinol', 'retinyl palmitate'],
   }),
@@ -682,6 +870,47 @@ export const KINDS = [
       /^(?:alcohol|alcohol denat\.?|denatured alcohol|sd alcohol\b.*|ethanol|ethyl alcohol|isopropyl alcohol|n-propanol|propyl alcohol)$/,
     typical: ['alcohol denat'],
   }),
+  new Group({
+    id: 'fatty-alcohols',
+    title: 'Fatty alcohols',
+    one: 'a fatty alcohol',
+    many: 'fatty alcohols',
+    name: /^fatty alcohols?$/,
+    member:
+      /^(?:arachidyl|behenyl|cetearyl|cetyl|coconut|decyl|isocetyl|isostearyl|lauryl|lignoceryl|myristyl|oleyl|palm|stearyl|tridecyl) alcohol$|^(?:decyltetradecanol|hexyldecanol|octyldodecanol)$|^c\d+-\d+ alcohols$/,
+    typical: ['cetyl alcohol', 'cetearyl alcohol', 'stearyl alcohol'],
+  }),
+  new Group({
+    id: 'fatty-acids',
+    title: 'Fatty acids',
+    one: 'a fatty acid',
+    many: 'fatty acids',
+    name: /^(?:free )?fatty acids?$/,
+    member:
+      /^(?:arachidic|behenic|capric|caprylic|coconut|erucic|isostearic|lauric|linoleic|linolenic|myristic|oleic|palmitic|palmitoleic|ricinoleic|stearic|tallow|undecylenic) acid$/,
+    typical: ['lauric acid', 'myristic acid', 'stearic acid'],
+    broad: true,
+  }),
+  new Group({
+    id: 'chemical-sunscreens',
+    title: 'Chemical sunscreens',
+    one: 'a chemical sunscreen filter',
+    many: 'chemical sunscreens',
+    name: /^(?:chemical|organic|synthetic) (?:sunscreens?|spf|uv filters?|filters?|sunscreen filters?)$/,
+    member:
+      /^(?:avobenzone|butyl methoxydibenzoylmethane|homosalate|octisalate|ethylhexyl salicylate|octocrylene|oxybenzone|benzophenone-\d+|octinoxate|ethylhexyl methoxycinnamate|menthyl anthranilate|paba|ethylhexyl dimethyl paba|phenylbenzimidazole sulfonic acid|ensulizole|cinoxate|isoamyl p-methoxycinnamate|4-methylbenzylidene camphor|ethylhexyl triazone|diethylhexyl butamido triazone|diethylamino hydroxybenzoyl hexyl benzoate|bis-ethylhexyloxyphenol methoxyphenyl triazine|methylene bis-benzotriazolyl tetramethylbutylphenol|drometrizole trisiloxane|terephthalylidene dicamphor sulfonic acid|polysilicone-15|tea-salicylate)$/,
+    typical: ['butyl methoxydibenzoylmethane', 'homosalate', 'octocrylene'],
+  }),
+  new Group({
+    id: 'pegs',
+    title: 'PEGs',
+    one: 'a PEG or an ethoxylated ingredient',
+    many: 'PEGs',
+    name: /^(?:pegs?|peg (?:compounds?|derivatives?|ingredients?)|polyethylene glycols?|ethoxylated ingredients?)$/,
+    member:
+      /\bpeg\b|\bpolyethylene glycol\b|\b(?:[a-z]{2,}(?:eth|oxynol)|poloxamer|polysorbate)[ -]\d|\b(?:alk|capryl|cete?ar|laur|myr|ole|par|tridec)eth\b|\bethoxylated\b/,
+    typical: ['polysorbate 20', 'ceteareth-20'],
+  }),
 ];
 
 // Names from patch tests for the groups in avoid.js.
@@ -702,6 +931,8 @@ const either = (...tests) => ({ test: (name) => tests.some((each) => each.test(n
  * others too, so they are pointed out. `of` holds names in lower case.
  */
 export const RELATIVES = [
+  // Labels mean butylated hydroxyanisole, an antioxidant. Skincare lists often mean the exfoliant.
+  { of: ['bha'], one: 'also called BHA, for beta hydroxy acid', member: /^salicylic acid$/ },
   {
     of: ['fragrance', 'aroma'],
     one: 'a scent ingredient that labels name separately',

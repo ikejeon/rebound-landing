@@ -5,9 +5,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { GROUPS } from '../public/js/avoid.js';
 import { ListChecker } from '../public/js/checklist.js';
 import { Names } from '../public/js/engine.js';
-import { NAMES } from '../public/js/everyday.js';
+import { KINDS, NAMES, PLANTS } from '../public/js/everyday.js';
 
 const names = Names.parse(readFileSync(new URL('../public/data/names.txt', import.meta.url), 'utf8'));
 const checker = new ListChecker(names);
@@ -37,7 +38,7 @@ Avocado oil = Persea Gratissima (Avocado) Oil | Persea Gratissima Oil
 Baobab oil = Adansonia Digitata Seed Oil
 Beeswax = Beeswax | Cera Alba | Cera Flava
 Benzophenone-3 = Oxybenzone
-BHA = BHA | Salicylic Acid
+BHA = BHA
 BHT = BHT | Butylated Hydroxytoluene
 Balsam of Peru = Myroxylon Pereirae Resin | Myroxylon Pereirae Oil
 Bergamot oil = Citrus Aurantium Bergamia (Bergamot) Fruit Oil
@@ -266,10 +267,51 @@ Sweet orange oil = Citrus Aurantium Dulcis (Orange) Peel Oil
 Tree nuts = Hydrogenated Pistachio Seed Oil | Pinus Koraiensis Seed Oil | Hydrolyzed Brazil Nut Protein
 Walnut = Juglans Nigra Shell Extract
 Willow bark extract = Salix Alba (Willow) Bark Extract
+Aluminium chloride = Aluminum Chloride
+Broccoli = Brassica Oleracea Italica Seed Oil
+Cetyl octanoate = Cetyl Ethylhexanoate | Cetyl Caprylate
+Chemical sunscreens = Homosalate | Octocrylene | Butyl Methoxydibenzoylmethane
+Cinnamaldehyde = Cinnamal
+CMIT/MIT = Methylchloroisothiazolinone | Methylisothiazolinone
+Cyclomethicone = Cyclopentasiloxane
+Cyclopentasiloxane = Cyclomethicone
+Dimethicone copolyol = PEG-12 Dimethicone
+Fatty acids = Lauric Acid | Stearic Acid
+Fatty alcohols = Cetearyl Alcohol | C12-15 Alcohols
+Hydrolyzed animal protein = Hydrolyzed Collagen
+Kaolin = CI 77004
+Lyral = Hydroxyisohexyl 3-Cyclohexene Carboxaldehyde
+Microcrystalline wax = Cera Microcristallina
+Mink oil = Mustela Oil
+n-Butyl stearate = Butyl Stearate
+PEG = PEG-8 | PEG-100 Stearate
+PEG derivatives = PEG-40 Hydrogenated Castor Oil | Ceteareth-20 | Polysorbate 60 | Sodium Laureth Sulfate
+PEGs = PEG-8 | PEG-100 Stearate | Steareth-21
+PEG 400 = PEG-8
+Pentaerythrityl tetraoctanoate = Pentaerythrityl Tetraethylhexanoate
+Petroleum = Petrolatum | Paraffinum Liquidum
+Petroleum-based ingredients = Petrolatum
+Phthalates (DBP, DEP, DEHP) = Diethyl Phthalate | Diethylhexyl Phthalate
+PPGs = PPG-15 Stearyl Ether
+Propylene glycol dioctanoate = Propylene Glycol Diethylhexanoate
+Retin A = Retinyl Palmitate
+Salicylic acid (BHA) = Salicylic Acid
+SLS (sodium lauryl sulfate) = Sodium Lauryl Sulfate
+SLS/SLES = Sodium Lauryl Sulfate | Sodium Laureth Sulfate
+Sodium alginate = Algin
+Solulan 16 = Laneth-16 | Ceteth-16
+Tocopherol = Vitamin E (Tocopherol)
+Tretinoin = Retinoic Acid
+Retinol = Vitamin A (Retinol)
+Tweens = Polysorbate 80
+Vitamin B3 = Niacin
+Vitamin B5 = Calcium Pantothenate
+Vitamin E (tocopherol) = Tocopherol
 `);
 
 // Not the same ingredient, but one that people who avoid the first will want to see.
 const CLOSE = table(`
+BHA = Salicylic Acid
 Alcohol = Alcohol Denat.
 Cocamidopropyl betaine = Cocamidopropyl Betain
 Coconut oil = Hydrogenated Coconut Oil
@@ -289,6 +331,14 @@ Vitamin E = Tocopheryl Linoleate
 `);
 
 const DIFFERENT = table(`
+Glyceryl stearate SE = Glyceryl Stearate
+PEG-4 = PEG-200
+Propylene glycol stearate SE = Propylene Glycol Stearate
+Salicylic acid = BHA
+Salicylic acid (BHA) = BHA
+SLS/SLES = Sodium Lauroyl Sarcosinate
+PEGs = Pantethine | Methicone
+Retin A = Arginine
 Babassu oil = Orbignya Cohune Seed Oil
 Rose = Hibiscus Rosa-Sinensis Flower Extract
 Sandalwood = Santalum Acuminatum Fruit Extract
@@ -346,6 +396,8 @@ test('different ingredients are not flagged', () => {
 test('a word that names cannot rule out is never called clear', () => {
   for (const word of ['Gluten', 'Nuts', 'Milk', 'Egg', 'Soy', 'Coconut', 'Nickel', 'Essential oils', 'PFAS'])
     assert.equal(verdict(word, 'Glycerin'), 'partial', word);
+  for (const word of ['Lanolin derivatives', 'Plant oils', 'Vegetable oils', 'Fermented ingredients', 'D&C reds'])
+    assert.equal(verdict(word, 'Glycerin'), 'partial', word);
   for (const word of ['Preservatives', 'Hormone disruptors', 'Chemicals'])
     assert.equal(verdict(word, 'Glycerin'), 'partial', word);
 });
@@ -361,4 +413,28 @@ test('an entry printed exactly as on the list is always found', () => {
     written.filter((name) => verdict(name, name) !== 'avoid'),
     [],
   );
+});
+
+test('the list builder says what each group finds', () => {
+  const builder = readFileSync(new URL('../public/js/studio-builder.js', import.meta.url), 'utf8');
+  const texts = builder.slice(builder.indexOf('const GROUP_FINDS'));
+  for (const { id } of [...GROUPS, ...KINDS]) assert.match(texts, new RegExp(`^  '?${id}'?: '`, 'm'));
+});
+
+test('every name given as an example is found', () => {
+  const plurals = ['PEGs', 'PPGs', 'Nut oils', 'Soy products', 'Strawberries', 'D&C reds', 'Lanolin derivatives'];
+  const avoided = [...Object.keys(NAMES), ...Object.keys(PLANTS), ...SAME.map(([name]) => name), ...plurals];
+  const missed = avoided.flatMap((name) => {
+    const { kind, names: examples } = checker.describe(name);
+    if (kind === 'both' || kind === 'either') return [];
+    return examples.filter((each) => verdict(name, each) !== 'avoid').map((each) => `${name} / ${each}`);
+  });
+  assert.deepEqual(missed, []);
+});
+
+test('the names behind an everyday one are found, whichever of the two the label prints', () => {
+  const missed = Object.entries(NAMES).flatMap(([name, labels]) =>
+    labels.filter((label) => verdict(name, label) !== 'avoid').map((label) => `${name} / ${label}`),
+  );
+  assert.deepEqual(missed, []);
 });

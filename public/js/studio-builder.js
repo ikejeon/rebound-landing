@@ -438,6 +438,8 @@ function covers({ name, kind, names, count, group }) {
       return GROUP_FINDS[group];
     case 'both':
       return 'Counts when one label has all of them.';
+    case 'either':
+      return `Finds any of these: ${names.join(', ')}.`;
     case 'unknown':
       return 'Not a name we know from labels. Only found where a label prints the same words.';
     default:
@@ -465,6 +467,10 @@ const GROUP_FINDS = {
   salicylates: 'Finds salicylic acid, its salts and esters, and willow bark.',
   pfas: 'Finds fluorinated ingredients.',
   'drying-alcohols': 'Finds denatured, ethyl and isopropyl alcohol.',
+  'fatty-alcohols': 'Finds cetyl, cetearyl, stearyl and the other fatty alcohols.',
+  'fatty-acids': 'Finds lauric, myristic, stearic and the other fatty acids.',
+  'chemical-sunscreens': 'Finds avobenzone, octinoxate and the other chemical filters.',
+  pegs: 'Finds PEGs and other ethoxylated ingredients, such as polysorbates and ceteareths.',
 };
 
 /** Makes a picture small enough for the page. */
