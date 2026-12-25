@@ -1,0 +1,70 @@
+# Going live
+
+Do this once, in this order. Until step 3 is done, pages can be made and tried, but nobody can pay:
+the edit page then asks studios to write an email.
+
+## 1. Look at a preview
+
+Open the deploy preview of the branch in Netlify. The settings are in `netlify.toml`, so remove
+different ones under **Project configuration → Build & deploy**, if there are any.
+
+Make a studio page on the preview and check a label with it. Previews and the live site share one
+store, so delete the page afterwards from its edit link.
+
+## 2. Publish
+
+Merge the branch. Then check on the live site that:
+
+- `/studio/` makes a page, and `/s/<page>` shows it
+- `/contact` sends a message, and it arrives. Turn on email for new entries under
+  **Forms → Form notifications**, for `contact`, `waitlist` and `studio-trial`. Netlify doesn't
+  send email about them by itself.
+
+## 3. Take payments
+
+1. Activate a [Stripe](https://dashboard.stripe.com) account. Set the public business name, the
+   support email and the statement descriptor.
+2. In test mode, copy the secret key and run:
+
+   ```sh
+   STRIPE_SECRET_KEY=sk_test_… node scripts/setup-stripe.mjs https://rebound-ai.com
+   ```
+
+   It makes the product, both prices, the payment links, the customer portal and the webhook, and
+   prints four values. Running it again is harmless.
+3. Set the four values in Netlify under **Environment variables**, and deploy again. The secret key
+   itself doesn't go to Netlify.
+4. Make a studio page, subscribe with the card number 4242 4242 4242 4242, and wait for the edit
+   page to say that the subscription is active. Then cancel in the customer portal, and check that
+   the edit page shows until when the page works.
+5. Do steps 2 to 4 again with the live key and a real card. Refund yourself in Stripe.
+
+In Stripe, also turn on emails for successful payments, refunds, failed payments and upcoming
+renewals (**Settings → Billing → Subscriptions and emails**). Some states require a notice before a
+yearly renewal.
+
+To change the price, edit `public/js/plan.js` and the pages that `npm test` then names, run the
+script again and set the new links. Existing customers keep their price.
+
+## 4. Before the first paying studio
+
+- Compare the site's traffic with the limits of the Netlify plan. A page that a studio pays for must
+  not stop because a free allowance is used up.
+- Have a lawyer read the [terms](../public/terms-of-service.html) and the
+  [privacy policy](../public/privacy-policy.html).
+- Search for the product name in the [trademark register](https://tmsearch.uspto.gov).
+- Ask an accountant where the subscription is subject to sales tax. Stripe Tax can collect it.
+
+## Looking after pages
+
+`scripts/studios.mjs` lists pages, extends trials, replaces lost edit links, and connects or removes
+pages. It needs `NETLIFY_SITE_ID` (**Project configuration → General**) and `NETLIFY_AUTH_TOKEN`
+(**User settings → Applications → Personal access tokens**).
+
+| Situation | What to do |
+| --- | --- |
+| "I lost my edit link" | Check that they write from the email address of the page (`list` shows it), then `link <page>` and send them the result |
+| "I paid, but the page is off" | They paid without the link from their edit page. Find the subscription in Stripe, then `attach <sub_…> <page>` |
+| A refund | Refund the payment and cancel the subscription in Stripe. The page follows by itself |
+| A studio needs more time | `extend <page> <days>` |
+| A page breaks the terms | Cancel and refund in Stripe if it is paid, then `remove <page>` |

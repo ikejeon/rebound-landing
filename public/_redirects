@@ -1,0 +1,4 @@
+/blog/*  /guides/  301
+/blog  /guides/  301
+/hidden-forms  /  301
+/netlify-form-handler  /  301

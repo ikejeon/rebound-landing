@@ -1,0 +1,319 @@
+/**
+ * What people write on avoid lists, and what labels print for it. A miss here is the worst thing
+ * the checker can do: it says that something is not there although it is.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { ListChecker } from '../public/js/checklist.js';
+import { Names } from '../public/js/engine.js';
+import { NAMES } from '../public/js/everyday.js';
+
+const names = Names.parse(readFileSync(new URL('../public/data/names.txt', import.meta.url), 'utf8'));
+const checker = new ListChecker(names);
+const verdict = (avoided, entry) =>
+  checker.check(`Caprylyl Glycol, ${entry}, Sodium Chloride`, [avoided]).verdict;
+
+const table = (text) =>
+  text
+    .trim()
+    .split('\n')
+    .flatMap((line) => {
+      const [avoided, entries] = line.split(' = ');
+      return entries.split(' | ').map((entry) => [avoided.trim(), entry.trim()]);
+    });
+
+const SAME = table(`
+Acetylated lanolin = Acetylated Lanolin
+Acetylated wool fat = Acetylated Lanolin
+AHA = Glycolic Acid | Lactic Acid | Mandelic Acid | Sodium Lactate
+Alcohol denat = Alcohol Denat. | SD Alcohol 40-B | Denatured Alcohol
+Algae = Laminaria Digitata Extract | Chlorella Vulgaris Extract | Spirulina Platensis Extract | Algae Extract
+Algae extract = Laminaria Digitata Extract | Fucus Vesiculosus Extract | Ascophyllum Nodosum Extract | Chondrus Crispus (Carrageenan) Extract | Macrocystis Pyrifera (Kelp) Extract
+Almond oil = Prunus Amygdalus Dulcis (Sweet Almond) Oil | Prunus Amygdalus Dulcis Oil
+Apricot kernel oil = Prunus Armeniaca (Apricot) Kernel Oil
+Argan oil = Argania Spinosa Kernel Oil | Argania Spinosa (Argan) Kernel Oil
+Avocado oil = Persea Gratissima (Avocado) Oil | Persea Gratissima Oil
+Baobab oil = Adansonia Digitata Seed Oil
+Beeswax = Beeswax | Cera Alba | Cera Flava
+Benzophenone-3 = Oxybenzone
+BHA = BHA | Salicylic Acid
+BHT = BHT | Butylated Hydroxytoluene
+Balsam of Peru = Myroxylon Pereirae Resin | Myroxylon Pereirae Oil
+Bergamot oil = Citrus Aurantium Bergamia (Bergamot) Fruit Oil
+Bismuth oxychloride = Bismuth Oxychloride | CI 77163
+Bladderwrack = Fucus Vesiculosus Extract
+Borage oil = Borago Officinalis Seed Oil
+Brazil nut oil = Bertholletia Excelsa Seed Oil
+Butyl stearate = Butyl Stearate | Butyl Octadecanoate
+Carmine = Carmine | CI 75470 | Carmines (CI 75470)
+Cashew oil = Anacardium Occidentale Seed Oil
+Carrageenan = Carrageenan | Chondrus Crispus Powder | Chondrus Crispus (Carrageenan)
+Castor oil = Ricinus Communis (Castor) Seed Oil | Ricinus Communis Seed Oil
+Ceteareth-20 = Ceteareth-20 | Ceteareth 20
+Cetearyl alcohol = Cetearyl Alcohol | Cetostearyl Alcohol
+Cetyl alcohol = Cetyl Alcohol | Hexadecyl Alcohol | 1-Hexadecanol
+Cetyl acetate = Cetyl Acetate | Hexadecyl Acetate
+Chamomile = Chamomilla Recutita (Matricaria) Flower Extract | Anthemis Nobilis Flower Oil
+Chlorella = Chlorella Vulgaris Extract
+Cinnamon = Cinnamomum Cassia Leaf Oil | Cinnamomum Zeylanicum Bark Extract
+Citrus = Citrus Limon Peel Oil | Citrus Aurantium Dulcis (Orange) Peel Oil
+Cochineal = CI 75470
+Cocoa butter = Theobroma Cacao (Cocoa) Seed Butter | Theobroma Cacao Seed Butter
+Coconut = Cocos Nucifera (Coconut) Fruit Extract | Cocos Nucifera Oil | Hydrogenated Coconut Oil
+Coconut butter = Cocos Nucifera (Coconut) Seed Butter
+Coconut oil = Cocos Nucifera (Coconut) Oil | Cocos Nucifera Oil | Coconut Oil
+Colophony = Rosin
+Corn = Zea Mays Starch | Zea Mays (Corn) Oil
+Corn oil = Zea Mays (Corn) Oil | Zea Mays Oil | Zea Mays Germ Oil
+Cornstarch = Zea Mays (Corn) Starch
+Cotton seed oil = Gossypium Herbaceum (Cotton) Seed Oil
+Cottonseed oil = Gossypium Herbaceum (Cotton) Seed Oil | Gossypium Hirsutum Seed Oil
+D&C Red 27 = D&C Red No. 27 | Red 27 Lake | CI 45410
+D&C Red 7 = CI 15850 | Red 7 Lake
+CI 45410 = D&C Red No. 27 | D&C Red No. 28
+Zea mays oil = Corn Oil
+D & C Red # 30 = Red 30 Lake | D&C Red No. 30 | CI 73360
+Decyl oleate = Decyl Oleate | Decyl Octadecenoate
+Dioctyl succinate = Diethylhexyl Succinate
+DMDM hydantoin = DMDM Hydantoin
+Docusate sodium = Diethylhexyl Sodium Sulfosuccinate
+Drying alcohol = Alcohol Denat. | SD Alcohol 40-B | Isopropyl Alcohol
+Dodecanoic acid = Lauric Acid
+Egg = Egg Yolk Extract | Hydrolyzed Egg Protein | Albumen | Ovum Powder
+Essential oils = Lavandula Angustifolia (Lavender) Oil | Mentha Piperita (Peppermint) Oil | Citrus Limon (Lemon) Peel Oil | Melaleuca Alternifolia (Tea Tree) Leaf Oil | Eucalyptus Globulus Leaf Oil | Rosa Damascena Flower Oil
+Ethylhexyl palmitate = Ethylhexyl Palmitate | Octyl Palmitate | 2-Ethylhexyl Palmitate
+Evening primrose oil = Oenothera Biennis (Evening Primrose) Oil
+Flax seed oil = Linum Usitatissimum (Linseed) Seed Oil
+Flaxseed oil = Linum Usitatissimum (Linseed) Seed Oil | Linum Usitatissimum Seed Oil
+Formaldehyde = DMDM Hydantoin | Quaternium-15 | Imidazolidinyl Urea | Diazolidinyl Urea | Bronopol | 2-Bromo-2-Nitropropane-1,3-Diol | Sodium Hydroxymethylglycinate | Formaldehyde
+Formaldehyde releasers = DMDM Hydantoin | Quaternium-15 | Diazolidinyl Urea
+Fragrance = Fragrance | Parfum | Perfume | Parfum (Fragrance) | Fragrance/Parfum | Parfum/Fragrance
+Fragrance allergens = Limonene | Linalool | Citronellol | Geraniol | Fragrance | Benzyl Benzoate | Hexyl Cinnamal | Citral
+Fragrance mix I = Eugenol | Geraniol | Cinnamal
+Gluten = Hydrolyzed Wheat Protein | Triticum Vulgare (Wheat) Germ Oil | Hordeum Vulgare Extract | Secale Cereale (Rye) Seed Extract
+Glycerin = Glycerin | Glycerol | Glycerine
+Glyceryl monostearate = Glyceryl Stearate | Glyceryl Stearate SE
+Glyceryl stearate = Glyceryl Stearate SE | Glyceryl Monostearate
+Glyceryl stearate SE = Glyceryl Stearate SE
+Grape seed oil = Vitis Vinifera (Grape) Seed Oil
+Grapeseed oil = Vitis Vinifera (Grape) Seed Oil
+Green tea = Camellia Sinensis Leaf Extract
+Hazelnut oil = Corylus Avellana (Hazel) Seed Oil | Corylus Americana (Hazel) Seed Oil
+Hemp seed oil = Cannabis Sativa Seed Oil
+Hexadecyl alcohol = Cetyl Alcohol
+Honey = Honey | Mel
+Imidazolidinyl urea = Imidazolidinyl Urea
+Irish moss = Chondrus Crispus Extract | Chondrus Crispus (Carrageenan)
+Isocetyl alcohol = Isocetyl Alcohol | Isohexadecyl Alcohol
+Isocetyl stearate = Isocetyl Stearate | Isohexadecyl Stearate
+Isodecyl oleate = Isodecyl Oleate
+Isopropyl isostearate = Isopropyl Isostearate
+Isopropyl linoleate = Isopropyl Linoleate
+Isopropyl myristate = Isopropyl Myristate | Isopropyl Tetradecanoate
+Isopropyl palmitate = Isopropyl Palmitate | Isopropyl Hexadecanoate
+Isostearyl isostearate = Isostearyl Isostearate | Isooctadecyl Isooctadecanoate
+Isostearyl neopentanoate = Isostearyl Neopentanoate
+Isothiazolinones = Methylisothiazolinone | Benzisothiazolinone | Methylchloroisothiazolinone
+Jojoba oil = Simmondsia Chinensis (Jojoba) Seed Oil
+Karite butter = Butyrospermum Parkii Butter
+Kathon CG = Methylchloroisothiazolinone | Methylisothiazolinone
+Kelp = Laminaria Digitata Extract | Macrocystis Pyrifera Extract | Saccharina Latissima Extract
+Kukui nut oil = Aleurites Moluccanus Seed Oil
+Laminaria = Laminaria Digitata Extract | Laminaria Saccharina Extract
+Lanolin = Lanolin | Wool Wax
+Laureth-4 = Laureth-4 | Laureth 4
+Lauric acid = Lauric Acid | Dodecanoic Acid
+Lavender = Lavandula Angustifolia (Lavender) Oil | Lavandula Angustifolia Flower Extract | Lavandula Hybrida Oil
+Lavender oil = Lavandula Angustifolia Oil | Lavandula Hybrida Oil
+Lemon oil = Citrus Limon (Lemon) Peel Oil
+Macadamia nut oil = Macadamia Ternifolia Seed Oil | Macadamia Integrifolia Seed Oil
+Mango butter = Mangifera Indica (Mango) Seed Butter
+Marula oil = Sclerocarya Birrea Seed Oil
+MCI/MI = Methylisothiazolinone | Methylchloroisothiazolinone
+MI = Methylisothiazolinone
+Milk = Milk | Lac | Lactis Proteinum (Whey Protein) | Casein | Goat Milk | Hydrolyzed Milk Protein | Sodium Caseinate
+Mineral oil = Mineral Oil | Paraffinum Liquidum | Mineral Oil (Paraffinum Liquidum)
+Myristic acid = Myristic Acid | Tetradecanoic Acid
+Myristyl lactate = Myristyl Lactate | Tetradecyl Lactate
+Myristyl myristate = Myristyl Myristate | Tetradecyl Tetradecanoate
+Myristyl propionate = Myristyl Propionate | Tetradecyl Propanoate
+Niacinamide = Niacinamide | Nicotinamide
+Nut oil = Prunus Amygdalus Dulcis Oil | Juglans Regia (Walnut) Seed Oil | Macadamia Ternifolia Seed Oil | Arachis Hypogaea (Peanut) Oil
+Nuts = Prunus Amygdalus Dulcis (Sweet Almond) Oil | Corylus Avellana Seed Oil | Pistacia Vera Seed Oil | Anacardium Occidentale Seed Oil
+Octinoxate = Ethylhexyl Methoxycinnamate | Octinoxate
+Octisalate = Ethylhexyl Salicylate | Octyl Salicylate
+Octyl palmitate = Ethylhexyl Palmitate | Octyl Palmitate
+Octyl salicylate = Ethylhexyl Salicylate
+Octyl stearate = Ethylhexyl Stearate
+Oleic acid = Oleic Acid | Octadecenoic Acid
+Oleth-3 = Oleth-3
+Oleyl alcohol = Oleyl Alcohol
+Olive oil = Olea Europaea (Olive) Fruit Oil | Olea Europaea Fruit Oil
+Orange oil = Citrus Aurantium Dulcis (Orange) Peel Oil
+Oxybenzone = Benzophenone-3
+Palm oil = Elaeis Guineensis (Palm) Oil
+Palm kernel oil = Elaeis Guineensis (Palm) Kernel Oil
+Palmitic acid = Palmitic Acid | Hexadecanoic Acid
+Paraben mix = Methylparaben | Propylparaben
+Parabens = Methylparaben | Ethylparaben | Butylparaben | Sodium Methylparaben | Isobutylparaben
+Peach kernel oil = Prunus Persica (Peach) Kernel Oil
+Peanut oil = Arachis Hypogaea (Peanut) Oil
+PEG-16 lanolin = PEG-16 Lanolin
+Peppermint oil = Mentha Piperita (Peppermint) Oil
+Petrolatum = Petrolatum | Petroleum Jelly | Vaseline
+PFAS = PTFE | Perfluorodecalin | Perfluorooctyl Triethoxysilane
+Phthalates = Diethyl Phthalate | Dibutyl Phthalate
+Pistachio oil = Pistacia Vera Seed Oil
+Polyglyceryl-3 diisostearate = Polyglyceryl-3 Diisostearate
+Potassium chloride = Potassium Chloride
+PPD = p-Phenylenediamine
+PPG-2 myristyl propionate = PPG-2 Myristyl Ether Propionate
+Propylene glycol = Propylene Glycol | 1,2-Propanediol
+Propylene glycol monostearate = Propylene Glycol Stearate | Propylene Glycol Stearate SE
+Pumpkin seed oil = Cucurbita Pepo (Pumpkin) Seed Oil
+Red 40 = CI 16035 | FD&C Red No. 40 | Red 40 Lake
+Red algae = Chondrus Crispus Extract | Porphyra Umbilicalis Extract | Gigartina Stellata Extract
+Retinoids = Retinol | Retinal | Retinyl Palmitate | Hydroxypinacolone Retinoate | Tretinoin
+Rice bran oil = Oryza Sativa (Rice) Bran Oil
+Rose hip oil = Rosa Canina Fruit Oil | Rosa Rubiginosa Seed Oil
+Rosehip oil = Rosa Canina Fruit Oil | Rosa Canina Seed Oil
+Rosemary = Rosmarinus Officinalis (Rosemary) Leaf Extract
+Safflower oil = Carthamus Tinctorius (Safflower) Seed Oil
+Salicylates = Salicylic Acid | Ethylhexyl Salicylate | Salix Alba (Willow) Bark Extract
+Sandalwood oil = Santalum Album (Sandalwood) Oil
+Sandalwood seed oil = Santalum Album Seed Oil
+Sea buckthorn oil = Hippophae Rhamnoides Oil
+Seaweed = Fucus Vesiculosus Extract | Ulva Lactuca Extract | Ecklonia Cava Extract | Undaria Pinnatifida Extract
+Sesame oil = Sesamum Indicum (Sesame) Seed Oil
+Shark liver oil = Shark Liver Oil
+Shea butter = Butyrospermum Parkii (Shea) Butter | Butyrospermum Parkii Butter | Vitellaria Paradoxa Butter
+Silicones = Dimethicone | Cyclopentasiloxane | Amodimethicone | Phenyl Trimethicone | Dimethiconol | Cyclomethicone
+SLES = Sodium Laureth Sulfate | SLES
+SLS = Sodium Lauryl Sulfate | SLS
+Sodium chloride = Maris Sal
+Sodium laureth sulfate = Sodium Laureth Sulfate | Sodium Laureth Sulphate
+Sodium lauryl sulfate = Sodium Lauryl Sulfate | SLS | Sodium Lauryl Sulphate
+Sorbitan monooleate = Sorbitan Oleate
+Sorbitan oleate = Sorbitan Oleate | Sorbitan Monooleate
+Soy = Glycine Soja (Soybean) Oil | Hydrolyzed Soy Protein | Soybean Glycerides
+Soybean oil = Glycine Soja (Soybean) Oil | Glycine Max Oil | Soybean Oil
+Spirulina = Spirulina Platensis Extract | Arthrospira Platensis Extract
+Steareth-10 = Steareth-10
+Stearic acid = Stearic Acid | Octadecanoic Acid
+Stearyl alcohol = Stearyl Alcohol | Octadecyl Alcohol
+Stearyl heptanoate = Stearyl Heptanoate | Octadecyl Heptanoate
+Sulfated castor oil = Sulfated Castor Oil | Turkey Red Oil
+Sulfated jojoba oil = Sulfated Jojoba Oil
+Sulfates = Sodium Lauryl Sulfate | Sodium Laureth Sulfate | Ammonium Laureth Sulfate | Sodium Coco-Sulfate | SLS
+Sunflower oil = Helianthus Annuus (Sunflower) Seed Oil
+Sweet almond oil = Prunus Amygdalus Dulcis (Sweet Almond) Oil
+Talc = Talc | Talcum | CI 77718
+Tea tree oil = Melaleuca Alternifolia (Tea Tree) Leaf Oil
+Titanium dioxide = Titanium Dioxide | CI 77891
+Tocopherol = Tocopherol | Vitamin E
+Tree nuts = Juglans Regia (Walnut) Seed Oil | Carya Illinoinensis (Pecan) Seed Oil
+Triclosan = Triclosan
+Triethanolamine = Triethanolamine | Trolamine
+Vitamin A = Retinol | Retinyl Palmitate | Retinyl Acetate
+Vitamin C = Ascorbic Acid
+Vitamin E = Tocopherol | Tocopheryl Acetate | Vitamin E
+Walnut oil = Juglans Regia (Walnut) Seed Oil
+Wheat = Triticum Vulgare (Wheat) Germ Extract | Hydrolyzed Wheat Protein | Wheat Amino Acids
+Wheat germ oil = Triticum Vulgare (Wheat) Germ Oil
+Witch hazel = Hamamelis Virginiana (Witch Hazel) Water
+Wool alcohols = Lanolin Alcohol
+Xylene = Xylene
+Yeast = Yeast Extract | Saccharomyces Cerevisiae Extract | Faex Extract
+Zinc oxide = Zinc Oxide | CI 77947
+`);
+
+// Not the same ingredient, but one that people who avoid the first will want to see.
+const CLOSE = table(`
+Alcohol = Alcohol Denat.
+Cocamidopropyl betaine = Cocamidopropyl Betain
+Coconut oil = Hydrogenated Coconut Oil
+Fragrance = Limonene | Linalool | Citral | Lavandula Angustifolia Oil | Citrus Aurantium Dulcis (Orange) Peel Oil | Natural Fragrance Blend
+Isopropyl myristate = Isopropyl Myristat
+Lanolin = Lanolin Alcohol | PEG-75 Lanolin | Acetylated Lanolin
+Limonene = Fragrance | Parfum
+Linalool = Fragrance | Parfum (Fragrance)
+Methylisothiazolinone = Benzisothiazolinone | Methylchloroisothiazolinone
+Octyl palmitate = Ethylhexyl Palmitat
+Perfume = Linalool
+Retinol = Retinyl Palmitate | Retinal | Hydroxypinacolone Retinoate
+Sulfates = Ammonium Palm Kernel Sulfate | Dimethicone PEG-7 Sulfate
+Salicylic acid = Sodium Salicylate | Salix Alba (Willow) Bark Extract | Betaine Salicylate
+Vitamin C = Sodium Ascorbyl Phosphate | Ascorbyl Glucoside
+Vitamin E = Tocopheryl Linoleate
+`);
+
+const DIFFERENT = table(`
+Sulfates = Zinc Sulfate | Magnesium Sulfate | Sodium Sulfate | Behentrimonium Methosulfate
+Alcohol denat = Cetyl Alcohol | Cetearyl Alcohol
+Beeswax = Candelilla Cera
+Cetyl alcohol = Cetearyl Alcohol
+Coconut oil = Mineral Oil | Cocamidopropyl Betaine
+Corn oil = Zea Mays (Corn) Starch
+D&C Red 27 = D&C Red No. 28 | Red 7
+Ethylhexyl palmitate = Ethylhexylglycerin | Cetyl Palmitate
+Formaldehyde releasers = Phenoxyethanol | Quaternium-80
+Fragrance = Glycerin | Phenoxyethanol
+Glycerin = Glyceryl Stearate
+Isopropyl myristate = Isopropyl Palmitate
+Laureth-4 = Laureth-7
+Laminaria = Chlorella Vulgaris Extract
+Orange = D&C Orange No. 5
+Oleic acid = Linoleic Acid
+Parabens = Phenoxyethanol
+PEG-8 = PEG-80
+Propylene glycol = Butylene Glycol | Propanediol
+Red algae = Laminaria Digitata Extract
+Rose = Rosmarinus Officinalis Leaf Extract
+Sage = Salvia Hispanica Seed Oil
+Shea butter = Theobroma Cacao Seed Butter
+Silicones = Silica
+SLS = Sodium Laureth Sulfate
+Sodium lauryl sulfate = Sodium Lauroyl Sarcosinate
+Stearic acid = Stearyl Alcohol
+Tea tree oil = Camellia Sinensis Leaf Extract
+`);
+
+const wrong = (pairs, ...right) =>
+  pairs
+    .map(([avoided, entry]) => [avoided, entry, verdict(avoided, entry)])
+    .filter(([, , found]) => !right.includes(found))
+    .map((row) => row.join(' / '));
+
+test('what is on the list is found under every name that labels print', () => {
+  assert.ok(SAME.length > 330, `${SAME.length} pairs`);
+  assert.deepEqual(wrong(SAME, 'avoid'), []);
+});
+
+test('close relatives, blends and misspellings are pointed out', () => {
+  assert.deepEqual(wrong(CLOSE, 'check'), []);
+});
+
+test('different ingredients are not flagged', () => {
+  assert.deepEqual(wrong(DIFFERENT, 'clear'), []);
+});
+
+test('a word that names cannot rule out is never called clear', () => {
+  for (const word of ['Gluten', 'Nuts', 'Milk', 'Egg', 'Soy', 'Coconut', 'Nickel', 'Essential oils', 'PFAS'])
+    assert.equal(verdict(word, 'Glycerin'), 'partial', word);
+  for (const word of ['Preservatives', 'Hormone disruptors', 'Chemicals'])
+    assert.equal(verdict(word, 'Glycerin'), 'partial', word);
+});
+
+test('an entry printed exactly as on the list is always found', () => {
+  const written = [
+    ...Object.keys(NAMES),
+    ...SAME.map(([avoided]) => avoided),
+    ...names.ingredients.filter((_, i) => i % 23 === 0).flatMap((i) => [i.name, ...i.aliases]),
+  ].filter((name) => !/[,;•]|\s[-–]\s/.test(name) && !/\s\+\s/.test(name));
+  assert.ok(written.length > 1500);
+  assert.deepEqual(
+    written.filter((name) => verdict(name, name) !== 'avoid'),
+    [],
+  );
+});

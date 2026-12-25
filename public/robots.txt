@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /studio/edit/
+Disallow: /studio/preview
+Sitemap: https://rebound-ai.com/sitemap.xml

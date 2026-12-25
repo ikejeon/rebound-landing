@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check a skincare label for what you avoid | Rebound</title>
+<meta name="description" content="Paste an ingredient list and see if it has anything you avoid, under any of almost 30,000 names that labels use. Free, no account, and nothing leaves your device.">
+<link rel="canonical" href="https://rebound-ai.com/">
+<meta property="og:title" content="Check a skincare label for what you avoid">
+<meta property="og:description" content="Paste an ingredient list and see if it has anything you avoid, under any name that labels use. Free, no account.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rebound-ai.com/">
+<meta property="og:image" content="https://rebound-ai.com/img/site-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="fo-verify" content="07dd59d0-c752-427e-b5ca-634d48a429ce" />
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Rebound ingredient checker",
+  "url": "https://rebound-ai.com/",
+  "description": "Compares the ingredient list of a skincare or hair product with the ingredients you avoid.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any, in a web browser",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Rebound",
+    "url": "https://rebound-ai.com/",
+    "logo": "https://rebound-ai.com/img/icon-512.png",
+    "sameAs": ["https://www.instagram.com/get_rebound_care", "https://www.linkedin.com/company/getrebound"]
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the checker</a>
+<header class="site-head">
+<a class="wordmark" href="/">Rebound</a>
+<nav aria-label="Main">
+<a href="/studio/">For studios</a>
+<a href="/guides/">Guides</a>
+</nav>
+</header>
+
+<main id="main">
+<div class="wide checker">
+<div>
+<h1>Check a label for what you avoid</h1>
+<p class="lead">Paste the ingredients of a skincare or hair product. Rebound knows almost 30,000 names, so it also finds an ingredient by its other names.</p>
+</div>
+
+<section class="avoid-list" aria-labelledby="avoid-title">
+<h2 id="avoid-title">What do you avoid?</h2>
+<ul class="chips" id="avoid-chips">
+<li><button type="button" class="chip" aria-pressed="false" value="Fragrance">Fragrance</button></li>
+<li><button type="button" class="chip" aria-pressed="false" value="Fragrance allergens">Fragrance allergens</button></li>
+<li><button type="button" class="chip" aria-pressed="false" value="Parabens">Parabens</button></li>
+<li><button type="button" class="chip" aria-pressed="false" value="Sulfates">Sulfates</button></li>
+<li><button type="button" class="chip" aria-pressed="false" value="Silicones">Silicones</button></li>
+<li><button type="button" class="chip" aria-pressed="false" value="Formaldehyde releasers">Formaldehyde releasers</button></li>
+<li><button type="button" class="chip" aria-pressed="false" value="Isothiazolinones">Isothiazolinones (MI, MCI)</button></li>
+<li><button type="button" class="chip" aria-pressed="false" value="Alcohol denat.">Alcohol denat.</button></li>
+</ul>
+<form id="avoid-form" class="field">
+<label for="avoid-name">Add another ingredient</label>
+<div class="add">
+<input id="avoid-name" list="names" maxlength="2000" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done">
+<button class="button quiet" type="submit">Add</button>
+</div>
+<datalist id="names"></datalist>
+</form>
+<p class="small"><span id="avoid-count" role="status">Pick some, or add your own.</span>
+<button class="link-button" type="button" id="share" hidden>Copy a link to this list</button></p>
+</section>
+
+<form id="check" class="check-form">
+<div class="paper">
+<label class="paper-title" for="label">Ingredients</label>
+<textarea id="label" rows="6" maxlength="12000" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Paste or type what the package says: Water, Glycerin, …"></textarea>
+</div>
+<details class="tip"><summary>Scan the label instead of typing</summary>
+<p><b>iPhone:</b> tap and hold in the box, then choose <b>Scan Text</b> (in newer versions under <b>AutoFill</b>), and point the camera at the ingredients.</p>
+<p><b>Android:</b> open Google Lens, point it at the ingredients, choose <b>Text</b>, copy it, and paste it here.</p>
+</details>
+<div class="actions">
+<button class="button" type="submit">Check this label</button>
+<button class="link-button" type="button" id="example">Try an example</button>
+</div>
+<p class="problem" role="alert" hidden></p>
+<p class="small">Free, without an account. Your list and the labels you check stay on your device.</p>
+</form>
+</div>
+
+<section id="result" class="wide result spread section" aria-labelledby="verdict" tabindex="-1" hidden></section>
+
+<section class="wide section split">
+<div>
+<h2>Labels rarely use the name you know</h2>
+<p>Ingredient lists use standard names: Latin ones for plants, and chemical ones for almost everything else. Search a label for “octyl palmitate” or “corn oil” and you may find nothing, even when it’s there. And no label tells you which preservatives release formaldehyde.</p>
+<p>Rebound compares what each entry means. If it can’t tell, it says so instead of guessing.</p>
+</div>
+<table class="pairs">
+<thead><tr><th scope="col">You avoid</th><th scope="col">The label says</th></tr></thead>
+<tbody>
+<tr><th scope="row">Fragrance</th><td><mark>Parfum</mark></td></tr>
+<tr><th scope="row">Shea butter</th><td><mark>Butyrospermum Parkii Butter</mark></td></tr>
+<tr><th scope="row">Formaldehyde</th><td><mark>DMDM Hydantoin</mark>, <mark>Quaternium-15</mark></td></tr>
+<tr><th scope="row">Silicones</th><td><mark>Dimethicone</mark>, <mark>Cyclopentasiloxane</mark></td></tr>
+<tr><th scope="row">Corn oil</th><td><mark>Zea Mays Oil</mark></td></tr>
+<tr><th scope="row">Octyl palmitate</th><td><mark>Ethylhexyl Palmitate</mark></td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="band section">
+<div class="wide split">
+<div>
+<h2>Do you advise clients on skincare?</h2>
+</div>
+<div>
+<p>Give them this checker with <strong>your</strong> avoid list, your name and your logo. They paste a product and see what’s on your list, with your notes. You get fewer “can I use this?” messages.</p>
+<p class="actions"><a class="button" href="/studio/">Make a page for your studio</a> <a href="/s/sample">See a sample</a></p>
+</div>
+</div>
+</section>
+
+<section class="wide section split">
+<div>
+<h2>Want this as a phone app?</h2>
+<p>We’re building one that reads labels with the camera. Leave your email, and we’ll write to you once, when it’s out.</p>
+</div>
+<form name="waitlist" method="POST" action="/success" data-netlify="true" netlify-honeypot="bot-field" class="field">
+<input type="hidden" name="form-name" value="waitlist">
+<input type="hidden" name="subject" value="New Rebound waitlist signup">
+<p hidden><label>Leave this empty: <input name="bot-field"></label></p>
+<label for="waitlist-email">Email</label>
+<div class="add">
+<input id="waitlist-email" type="email" name="email" autocomplete="email" required>
+<button class="button" type="submit">Tell me</button>
+</div>
+</form>
+</section>
+</main>
+
+<footer class="site-foot">
+<p>Rebound compares names. It isn’t medical advice. Ingredient names: <a href="http://data.europa.eu/eli/dec_impl/2022/677/oj">EU glossary 2022/677</a>, © European Union, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted, with US names added.</p>
+<ul>
+<li><a href="/about">About</a></li>
+<li><a href="/contact">Contact</a></li>
+<li><a href="/privacy-policy">Privacy</a></li>
+<li><a href="/terms-of-service">Terms</a></li>
+<li><a href="https://www.instagram.com/get_rebound_care">Instagram</a></li>
+<li><a href="https://www.linkedin.com/company/getrebound">LinkedIn</a></li>
+</ul>
+</footer>
+<script type="module" src="/js/home.js"></script>
+</body>
+</html>

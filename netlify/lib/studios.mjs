@@ -1,0 +1,281 @@
+/**
+ * Studio pages and who pays for them, in three stores:
+ *
+ * - `studios`: one record per page, by its slug
+ * - `subscriptions`: what Stripe last said about each subscription, by its ID
+ * - `counts`: how often each page was used in a month, and how many pages were made in a day
+ *
+ * There are no accounts. Whoever has the key of a page can edit it; only its hash is kept.
+ */
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { PLAN } from '../../public/js/plan.js';
+import { isEmail, line, readConfig } from '../../public/js/studio-config.js';
+
+const DAY = 24 * 60 * 60 * 1000;
+// A studio starts a page once. Far more of them on one day are not studios.
+export const NEW_PAGES_A_DAY = 100;
+const MAX_TRIES = 8;
+const LIVE = new Set(['active', 'trialing', 'past_due']);
+const RESERVED = new Set(['sample']);
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
+const VERDICTS = new Set(['avoid', 'check', 'partial', 'clear']);
+
+/** An answer other than success, with a message for the person who asked. */
+export class Refusal extends Error {
+  constructor(status, message, details = {}) {
+    super(message);
+    this.status = status;
+    this.details = details;
+  }
+}
+
+const hash = (text) => createHash('sha256').update(text).digest('hex');
+const month = (time) => new Date(time).toISOString().slice(0, 7);
+
+function matches(key, keyHash) {
+  return timingSafeEqual(Buffer.from(hash(String(key))), Buffer.from(keyHash));
+}
+
+/** The part of a page's address that comes from its name: "Fern & Clay" is "fern-and-clay". */
+export function slugFor(name) {
+  return name
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 40)
+    .replace(/^-+|-+$/g, '');
+}
+
+export class Studios {
+  /** `stores` holds the three Netlify Blobs stores; `now` gives the time in milliseconds. */
+  constructor(stores, now = Date.now) {
+    this.stores = stores;
+    this.now = now;
+  }
+
+  /**
+   * Changes a stored record without losing a change made at the same time. `change` gets the
+   * record or null, and returns the new one, or null to leave it as it is.
+   */
+  async change(store, key, change) {
+    for (let i = 0; i < MAX_TRIES; i++) {
+      const found = await store.getWithMetadata(key, { type: 'json', consistency: 'strong' });
+      const next = await change(found?.data ?? null);
+      if (next === null) return found?.data ?? null;
+      const condition = found ? { onlyIfMatch: found.etag } : { onlyIfNew: true };
+      const { modified } = await store.setJSON(key, next, condition);
+      if (modified) return next;
+      await new Promise((resolve) => setTimeout(resolve, 20 * 2 ** i * Math.random()));
+    }
+    throw new Error(`${key} kept changing`);
+  }
+
+  async find(slug) {
+    if (!SLUG.test(slug) || RESERVED.has(slug)) return null;
+    return this.stores.studios.get(slug, { type: 'json', consistency: 'strong' });
+  }
+
+  /** Makes a page and returns its record with the `key` to edit it, which is shown only now. */
+  async create(input) {
+    const { config, email } = this.checked(input);
+    await this.change(this.stores.counts, `new/${new Date(this.now()).toISOString().slice(0, 10)}`, (day) => {
+      if ((day?.pages ?? 0) >= NEW_PAGES_A_DAY)
+        throw new Refusal(503, 'Too many pages were made today. Please try again tomorrow.');
+      return { pages: (day?.pages ?? 0) + 1 };
+    });
+    const key = randomBytes(16).toString('base64url');
+    const created = this.now();
+    const base = slugFor(config.name) || 'studio';
+    for (let i = 0; i < MAX_TRIES; i++) {
+      const slug = i || RESERVED.has(base) ? `${base}-${randomBytes(2).toString('hex')}` : base;
+      const studio = {
+        slug,
+        keyHash: hash(key),
+        created,
+        updated: created,
+        trialEnds: created + PLAN.trialDays * DAY,
+        email,
+        config,
+        subscriptions: [],
+      };
+      const { modified } = await this.stores.studios.setJSON(slug, studio, { onlyIfNew: true });
+      if (modified) return { ...studio, key };
+    }
+    throw new Error('No free address was found');
+  }
+
+  /** What was entered, or a refusal that lists what to correct. */
+  checked(input) {
+    const { config, problems } = readConfig(input?.config);
+    const email = line(input?.email, 254);
+    if (!isEmail(email))
+      problems.push({ field: 'owner', message: 'Enter your email address, so that we can reach you.' });
+    if (problems.length) throw new Refusal(422, problems[0].message, { problems });
+    return { config, email };
+  }
+
+  /** The page's record, for someone who has its key. */
+  async open(slug, key) {
+    const studio = await this.find(slug);
+    if (!studio || !key || !matches(key, studio.keyHash))
+      throw new Refusal(404, 'This edit link does not work. Check that you copied all of it.');
+    return studio;
+  }
+
+  async edit(slug, key, input) {
+    await this.open(slug, key);
+    const { config, email } = this.checked(input);
+    return this.existing(slug, (studio) => ({ ...studio, config, email, updated: this.now() }));
+  }
+
+  async remove(slug, key) {
+    const studio = await this.open(slug, key);
+    if ((await this.status(studio)).paid)
+      throw new Refusal(409, 'Cancel your subscription first. Then you can delete the page.');
+    await this.erase(slug);
+  }
+
+  async erase(slug) {
+    const { blobs } = await this.stores.counts.list({ prefix: `checks/${slug}/` });
+    await Promise.all(blobs.map(({ key }) => this.stores.counts.delete(key)));
+    await this.stores.studios.delete(slug);
+  }
+
+  /** Whether clients can use the page, until when without paying, and what Stripe says. */
+  async status(studio) {
+    const subscriptions = await Promise.all(
+      studio.subscriptions.map((id) =>
+        this.stores.subscriptions.get(id, { type: 'json', consistency: 'strong' }),
+      ),
+    );
+    const known = subscriptions.filter(Boolean);
+    const live = known.filter(({ status }) => LIVE.has(status));
+    const paid = live.length > 0;
+    const trial = !paid && studio.trialEnds > this.now();
+    return {
+      state: paid ? 'paid' : trial ? 'trial' : 'paused',
+      live: paid || trial,
+      paid,
+      pastDue: paid && live.every(({ status }) => status === 'past_due'),
+      // Set when the subscription was cancelled and runs until the end of what was paid.
+      ends: paid && live.every(({ ends }) => ends) ? Math.max(...live.map(({ ends }) => ends)) : null,
+      stopped: paid
+        ? null
+        : Math.max(studio.trialEnds, ...known.filter(({ paidOnce }) => paidOnce).map(({ at }) => at)),
+    };
+  }
+
+  /**
+   * Counts one check of a client: what came of it, and which names of the studio's list were on
+   * the label. Nothing else is accepted, so nothing about the client or the product is kept.
+   */
+  async count(slug, { verdict, found } = {}) {
+    const studio = await this.find(slug);
+    if (!studio || !VERDICTS.has(verdict) || !(await this.status(studio)).live) return false;
+    const names = new Set(studio.config.lists.flatMap((list) => list.items.map((i) => i.name)));
+    const listed = new Set((Array.isArray(found) ? found : []).filter((name) => names.has(name)));
+    await this.change(this.stores.counts, `checks/${slug}/${month(this.now())}`, (counts) => {
+      const next = counts ?? { checks: 0, verdicts: {}, items: {} };
+      next.checks++;
+      next.verdicts[verdict] = (next.verdicts[verdict] ?? 0) + 1;
+      for (const name of listed) next.items[name] = (next.items[name] ?? 0) + 1;
+      return next;
+    });
+    return true;
+  }
+
+  /** Counts by month, the newest first. */
+  async counts(slug, months = 6) {
+    const { blobs } = await this.stores.counts.list({ prefix: `checks/${slug}/` });
+    const keys = blobs.map(({ key }) => key).sort().reverse().slice(0, months);
+    const found = await Promise.all(
+      keys.map((key) => this.stores.counts.get(key, { type: 'json', consistency: 'strong' })),
+    );
+    return keys.map((key, i) => ({ month: key.slice(-7), ...found[i] }));
+  }
+
+  /**
+   * Notes what Stripe says about a subscription. Its messages can arrive late, twice or in
+   * another order, so an older one never replaces a newer one. The one about the purchase says
+   * which page the subscription is for.
+   */
+  async subscription(id, at, { status, ends, slug, customer }) {
+    const page = slug && (await this.find(slug)) ? slug : null;
+    const record = await this.change(this.stores.subscriptions, id, (known) => {
+      const next = known ?? { slug: null, customer: null, status: 'incomplete', at: 0, ends: null };
+      if (page) next.slug ??= page;
+      if (customer) next.customer = customer;
+      if (at >= next.at && status) Object.assign(next, { status, at, ends: ends ?? null });
+      if (LIVE.has(next.status)) next.paidOnce = true;
+      return next;
+    });
+    if (record.slug)
+      await this.change(this.stores.studios, record.slug, (studio) =>
+        !studio || studio.subscriptions.includes(id)
+          ? null
+          : { ...studio, subscriptions: [...studio.subscriptions, id] },
+      );
+    return record;
+  }
+
+  /** Every page's record with its status. */
+  async all() {
+    const { blobs } = await this.stores.studios.list();
+    const found = [];
+    for (let i = 0; i < blobs.length; i += 20)
+      found.push(
+        ...(await Promise.all(
+          blobs.slice(i, i + 20).map(async ({ key: slug }) => {
+            const studio = await this.find(slug);
+            return studio && { ...studio, status: await this.status(studio) };
+          }),
+        )),
+      );
+    return found.filter(Boolean);
+  }
+
+  /** Deletes pages that nobody has paid for in a long time. */
+  async cleanUp() {
+    const old = (await this.all()).filter(
+      ({ status }) => !status.live && status.stopped + PLAN.keptDays * DAY < this.now(),
+    );
+    for (const { slug } of old) await this.erase(slug);
+    return old.map(({ slug }) => slug);
+  }
+
+  /** For the owner: a new key for a page whose edit link was lost. The old link stops working. */
+  async renewKey(slug) {
+    const key = randomBytes(16).toString('base64url');
+    await this.existing(slug, (studio) => ({ ...studio, keyHash: hash(key) }));
+    return key;
+  }
+
+  /** For the owner: lets a page run without paying until so many days from now. */
+  async extend(slug, days) {
+    const trialEnds = this.now() + days * DAY;
+    return this.existing(slug, (studio) => ({ ...studio, trialEnds }));
+  }
+
+  /** For the owner: the page that a subscription pays for, when it was bought without its link. */
+  async attach(id, slug) {
+    await this.existing(slug, () => null);
+    await this.change(this.stores.subscriptions, id, (known) => {
+      if (!known) throw new Refusal(404, `Stripe has not reported a subscription ${id}.`);
+      return { ...known, slug };
+    });
+    return this.existing(slug, (studio) => ({
+      ...studio,
+      subscriptions: [...new Set([...studio.subscriptions, id])],
+    }));
+  }
+
+  existing(slug, change) {
+    return this.change(this.stores.studios, slug, (studio) => {
+      if (!studio) throw new Refusal(404, `There is no page ${slug}.`);
+      return change(studio);
+    });
+  }
+}
