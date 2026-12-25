@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ListChecker } from '../public/js/checklist.js';
-import { Names } from '../public/js/engine.js';
+import { Names, words } from '../public/js/engine.js';
 import { NAMES, PLANTS } from '../public/js/everyday.js';
 
 const names = Names.parse(readFileSync(new URL('../public/data/names.txt', import.meta.url), 'utf8'));
@@ -97,12 +97,21 @@ test('avoiding formaldehyde finds the preservatives that release it', () => {
 test('every everyday name leads to names that labels print', () => {
   for (const [name, labels] of Object.entries(NAMES))
     for (const label of labels) assert.ok(names.identify(label), `${name}: ${label}`);
-  for (const [plant, botanical] of Object.entries(PLANTS))
+  // Labels use these too, but the names data has the ingredient only by another name.
+  const newer = new Set([
+    'aleurites moluccana',
+    'cinnamomum verum',
+    'citrus limonum',
+    'eugenia caryophyllata',
+    'persea americana',
+    'salvia rosmarinus',
+    'soya',
+  ]);
+  for (const [plant, botanical] of Object.entries(PLANTS)) {
+    assert.ok(checker.describe(plant).count > 0, plant);
     for (const stem of botanical)
-      assert.ok(
-        names.suggest(stem.split(' ')[0]).length > 0 && checker.describe(plant).count > 0,
-        `${plant}: ${stem}`,
-      );
+      assert.equal(checker.known(null, [words(stem)]).length > 0, !newer.has(stem), `${plant}: ${stem}`);
+  }
 });
 
 test('a long list is checked without a noticeable wait', () => {

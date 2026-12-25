@@ -234,9 +234,9 @@ export function startBuilder(form, { config, finish, changed = () => {} }) {
       h(
         'p',
         { class: `verdict ${unknown.length ? 'check' : 'clear'}` },
-        h('strong', {}, unknown.length ? `${good} of ${plural(found.length, 'name')} will be found on labels.` : found.length === 1 ? 'This name will be found on labels.' : `All ${found.length} names will be found on labels.`),
+        h('strong', {}, unknown.length ? `We know ${good} of ${plural(found.length, 'name')} from labels.` : found.length === 1 ? 'This is a name we know from labels.' : `We know all ${found.length} names from labels.`),
         unknown.length > 0 &&
-          ` Labels don’t use the other ${unknown.length === 1 ? 'one' : unknown.length}, so ${unknown.length === 1 ? 'it' : 'they'} would be missed.`,
+          ` We don’t know the other ${unknown.length === 1 ? 'one' : unknown.length} from labels, so ${unknown.length === 1 ? 'it’s' : 'they’re'} only found where a label prints the same words.`,
         count > found.length && ` A list can hold ${LIMITS.items} names; this one has ${count}.`,
       ),
       unknown.length > 0 &&
@@ -439,7 +439,7 @@ function covers({ name, kind, names, count, group }) {
     case 'both':
       return 'Counts when one label has all of them.';
     case 'unknown':
-      return 'Not found: labels don’t use this name.';
+      return 'Not a name we know from labels. Only found where a label prints the same words.';
     default:
       if (count === 1)
         return names[0].toLowerCase() === name.toLowerCase()

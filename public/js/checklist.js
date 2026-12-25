@@ -56,15 +56,30 @@ function colorNumber(name) {
 
 /** "coconut oil" as "cocos nucifera oil"; empty when no plant is named. */
 function botanicalNames(list) {
+  let best = null;
   for (const { plant, botanical } of PLANT_WORDS) {
+    if (best && plant.length < best.plant.length) break;
     const at = indexOfSequence(list, plant);
-    if (at < 0) continue;
-    let rest = list.slice(at + plant.length);
-    // "Macadamia nut oil" is the oil of a plant whose botanical name has no "nut".
-    if (rest[0] === 'nut') rest = rest.slice(1);
-    return botanical.map((stem) => [...list.slice(0, at), ...stem, ...rest]);
+    if (at >= 0 && (!best || at < best.at)) best = { plant, botanical, at };
   }
-  return [];
+  if (!best) return [];
+  let rest = list.slice(best.at + best.plant.length);
+  // "Macadamia nut oil" is the oil of a plant whose botanical name has no "nut".
+  if (rest[0] === 'nut') rest = rest.slice(1);
+  return best.botanical.map((stem) => [...list.slice(0, best.at), ...stem, ...rest]);
+}
+
+/** "nut oils" as "nut oil", "strawberries" as "strawberry", and "soy products" as "soy". */
+function simpler(list) {
+  return list
+    .filter((word) => !/^(?:products?|derivatives?|ingredients?|based|derived)$/.test(word))
+    .map((word) =>
+      word
+        .replace(/^([a-z]{2}[^s])s$/, '$1')
+        .replace(/^(.{3,})ie$/, '$1y')
+        .replace(/^(.{3,}(?:o|ch|sh|x))e$/, '$1'),
+    )
+    .join(' ');
 }
 
 export class ListChecker extends Checker {
@@ -134,6 +149,10 @@ export class ListChecker extends Checker {
     const item = { literal, plants, broad, count: found.length };
     if (found.length)
       return { ...item, kind: 'words', names: found.slice(0, EXAMPLES).map((i) => i.name) };
+    const simple = simpler(literal);
+    const other = simple && simple !== text ? this.describe(simple) : item;
+    if (other.kind === 'group' || other.kind === 'ingredient' || other.kind === 'words')
+      return other.plants ? { ...other, plants: [...other.plants, literal] } : other;
     // A run-on or cut-off entry gets a list of names, which is no single correction.
     const near = this.names.suggestion(name);
     const suggestion = near && !near.includes(', ') ? near : null;

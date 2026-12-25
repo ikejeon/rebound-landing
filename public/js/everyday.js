@@ -7,26 +7,71 @@ import { GROUPS, Group } from './avoid.js';
  * flag too much, with its reason in view, but cannot hide an ingredient.
  */
 
-const RED_ALGAE =
-  'asparagopsis chondrus corallina eucheuma furcellaria gelidium gigartina gracilaria hypnea jania kappaphycus lithothamnion palmaria phymatolithon porphyra porphyridium pyropia rhodophyceae'.split(
-    ' ',
-  );
-const BROWN_ALGAE =
-  'alaria ascophyllum bifurcaria cystoseira dictyopteris durvillaea ecklonia eisenia fucus halopteris himanthalia hizikia laminaria lessonia macrocystis nereocystis padina pelvetia saccharina sargassum undaria'.split(
-    ' ',
-  );
-const GREEN_ALGAE =
-  'caulerpa chlamydomonas chlorella codium dunaliella enteromorpha haematococcus monostroma scenedesmus ulva'.split(
-    ' ',
-  );
-const SEAWEED = [...RED_ALGAE, ...BROWN_ALGAE, 'caulerpa', 'codium', 'enteromorpha', 'monostroma', 'ulva'];
+const wordsOf = (text) => text.trim().split(/\s+/);
 
-const NUTS = [
+/** Reads lines such as "oat, oats = avena | oatmeal". */
+const table = (text) =>
+  Object.fromEntries(
+    text
+      .trim()
+      .split('\n')
+      .flatMap((line) => {
+        const [names, stems] = line.split(' = ');
+        return names.split(', ').map((name) => [name, stems.split(' | ')]);
+      }),
+  );
+
+// Genera of algae that occur in ingredient names. Some are single cells, which nobody calls a seaweed.
+const RED_SEAWEED = wordsOf(`
+  agardhiella agarophyton ahnfeltia ahnfeltiopsis alsidium asparagopsis betaphycus botryocladia
+  calliblepharis carpopeltis ceramium chondracanthus chondria chondrus corallina delesseria
+  digenea dilsea eucheuma furcellaria galaxaura gelidiella gelidium gigartina gloiopeltis
+  gracilaria gracilariopsis grateloupia haliptilon halymenia hydropuntia hypnea jania kappaphycus
+  lithothamnion mazzaella meristotheca mesophyllum palmaria phymatolithon pikea polysiphonia
+  porphyra pterocladia pyropia rhodophyceae rhodymenia rissoella sarcodia sarcodiotheca
+  sarcothalia scinaia
+`);
+const BROWN_ALGAE = wordsOf(`
+  agarum alaria ascophyllum bifurcaria cladosiphon cystoseira desmarestia dictyopteris dictyota
+  distromium durvillaea ecklonia eisenia fucus halidrys halopteris himanthalia hizikia ishige
+  kjellmaniella laminaria lessonia macrocystis myelophycus nemacystus nereocystis padina
+  papenfussiella pelvetia phyllacantha postelsia pylaiella saccharina sargassum sphacelaria
+  turbinaria undaria zonaria
+`);
+const GREEN_SEAWEED = wordsOf(`
+  capsosiphon caulerpa chaetomorpha codium derbesia enteromorpha halimeda lola monostroma
+  penicillus prasiola pseudochlorodesmis udotea ulva
+`);
+const SINGLE_RED = wordsOf(`
+  porphyridium cyanidium galdieria rhodella rhodosorus
+`);
+const SINGLE_GREEN = wordsOf(`
+  auxenochlorella botryococcus chlamydomonas chlorella chlorococcum coelastrella coenochloris
+  desmodesmus dunaliella dysmorphococcus ettlia haematococcus hemichloris mucidosphaerium muriella
+  neochloris parachlorella pseudochoricystis scenedesmus tetrabaena tetradesmus tetraselmis
+  watanabea
+`);
+const BLUE_GREEN_ALGAE = wordsOf(`
+  aphanizomenon aphanothece arthrospira calothrix chlorogloeopsis cyanobacterium nostoc
+  nostochopsis phormidium pseudanabaena schizothrix spirulina synechococcus
+`);
+const OTHER_ALGAE = wordsOf(`
+  asterionellopsis aurantiochytrium ceratoneis chaetoceros chromulina crypthecodinium
+  cylindrotheca dactyliosolen detonula dicrateria ditylum emiliania euglena eutreptiella
+  fragilaria gephyrocapsa haslea heterosigma isochrysis leptocylindrus mayamaea nannochloropsis
+  odontella pavlova phaeocystis phaeodactylum pleurochrysis prorocentrum pyrocystis rhizosolenia
+  ruttnera schizochytrium skeletonema symbiodinium thalassiosira thraustochytrium ulkenia
+`);
+const RED_ALGAE = [...RED_SEAWEED, ...SINGLE_RED, 'fucus crispus'];
+const GREEN_ALGAE = [...GREEN_SEAWEED, ...SINGLE_GREEN];
+const MICROALGAE = [...SINGLE_RED, ...SINGLE_GREEN, ...BLUE_GREEN_ALGAE, ...OTHER_ALGAE];
+const SEAWEED = [...RED_SEAWEED, ...BROWN_ALGAE, ...GREEN_SEAWEED, 'algae'];
+const ALGAE = [...SEAWEED, ...MICROALGAE];
+
+const TREE_NUTS = [
   'prunus amygdalus',
   'almond',
   'anacardium occidentale',
-  'arachis hypogaea',
-  'peanut',
   'bertholletia excelsa',
   'carya illinoinensis',
   'carya illinoensis',
@@ -36,6 +81,11 @@ const NUTS = [
   'walnut',
   'macadamia',
   'pistacia vera',
+  'pistachio',
+  'brazil nut',
+  'pinus koraiensis seed',
+  'pinus pinea',
+  'pinus sibirica seed',
 ];
 const MILK = [
   'lac',
@@ -48,137 +98,342 @@ const MILK = [
   'casein',
   'caseinate',
   'colostrum',
+  'cream',
+  'lactalbumin',
+  'lactoferrin',
   'lactoglobulin',
+  'lactose',
   'whey',
   'yogurt',
 ];
 const EGG = ['albumen', 'egg', 'ovum'];
-const SOY = ['glycine soja', 'glycine max', 'soy', 'soya', 'soybean'];
+const SOY = ['glycine soja', 'glycine max', 'soy', 'soya', 'soybean', 'soymilk'];
 
 /**
  * Words for plants and foods, and what stands for them in the names on labels: mostly botanical
- * names. For seaweeds and other algae these are the genera that occur in ingredient names.
+ * names. A name matches when it has all words of one of these, in this order.
  */
 export const PLANTS = {
-  algae: [...RED_ALGAE, ...BROWN_ALGAE, ...GREEN_ALGAE, 'arthrospira', 'spirulina'],
-  almond: ['prunus amygdalus'],
-  apricot: ['prunus armeniaca'],
-  argan: ['argania spinosa'],
-  avocado: ['persea gratissima'],
-  babassu: ['orbignya', 'attalea speciosa'],
-  baobab: ['adansonia'],
-  barley: ['hordeum'],
-  bergamot: ['citrus aurantium bergamia', 'citrus bergamia'],
-  bladderwrack: ['fucus vesiculosus'],
-  'blue-green algae': ['arthrospira', 'spirulina'],
-  borage: ['borago officinalis'],
-  'brazil nut': ['bertholletia excelsa'],
+  algae: ALGAE,
+  'marine algae': ALGAE,
+  microalgae: MICROALGAE,
+  'red algae': RED_ALGAE,
   'brown algae': BROWN_ALGAE,
-  cacao: ['theobroma cacao'],
-  carrageenan: ['chondrus crispus'],
-  cashew: ['anacardium occidentale'],
-  chamomile: ['chamomilla recutita', 'anthemis nobilis'],
-  chia: ['salvia hispanica'],
-  cinnamon: ['cinnamomum cassia', 'cinnamomum zeylanicum'],
-  citrus: ['citrus'],
-  'clary sage': ['salvia sclarea'],
-  clove: ['eugenia caryophyllus', 'syzygium aromaticum'],
-  cocoa: ['theobroma cacao'],
-  coconut: ['cocos nucifera'],
-  coffee: ['coffea'],
-  corn: ['zea mays'],
-  cotton: ['gossypium'],
-  cottonseed: ['gossypium seed'],
-  cucumber: ['cucumis sativus'],
+  'green algae': GREEN_ALGAE,
+  'blue-green algae': BLUE_GREEN_ALGAE,
+  cyanobacteria: BLUE_GREEN_ALGAE,
+  seaweed: SEAWEED,
+  nut: [...TREE_NUTS, 'arachis hypogaea', 'peanut'],
+  nuts: [...TREE_NUTS, 'arachis hypogaea', 'peanut'],
+  'tree nut': TREE_NUTS,
+  'tree nuts': TREE_NUTS,
+  milk: MILK,
+  dairy: MILK,
   egg: EGG,
   eggs: EGG,
-  'evening primrose': ['oenothera biennis'],
-  flax: ['linum usitatissimum'],
-  flaxseed: ['linum usitatissimum seed'],
-  frankincense: ['boswellia'],
-  geranium: ['pelargonium graveolens'],
-  ginger: ['zingiber officinale'],
-  gluten: ['triticum', 'wheat', 'hordeum', 'barley', 'secale', 'rye'],
-  grape: ['vitis vinifera'],
-  grapefruit: ['citrus paradisi', 'citrus grandis'],
-  grapeseed: ['vitis vinifera seed'],
-  'green algae': GREEN_ALGAE,
-  'green tea': ['camellia sinensis'],
-  hazelnut: ['corylus avellana', 'corylus americana'],
-  hemp: ['cannabis sativa'],
-  hempseed: ['cannabis sativa seed'],
-  'irish moss': ['chondrus crispus'],
-  jasmine: ['jasminum'],
-  jojoba: ['simmondsia chinensis'],
-  karite: ['butyrospermum parkii'],
-  kelp: ['laminaria', 'macrocystis', 'saccharina', 'ecklonia', 'nereocystis', 'lessonia'],
-  kukui: ['aleurites moluccanus'],
-  lavender: ['lavandula'],
-  lemon: ['citrus limon'],
-  lemongrass: ['cymbopogon citratus', 'cymbopogon schoenanthus', 'cymbopogon flexuosus'],
-  licorice: ['glycyrrhiza'],
-  lime: ['citrus aurantifolia'],
-  linseed: ['linum usitatissimum seed'],
-  maize: ['zea mays'],
-  macadamia: ['macadamia ternifolia', 'macadamia integrifolia'],
-  mango: ['mangifera indica'],
-  marula: ['sclerocarya birrea'],
-  dairy: MILK,
-  meadowfoam: ['limnanthes alba'],
-  milk: MILK,
-  neem: ['melia azadirachta', 'azadirachta indica'],
-  neroli: ['citrus aurantium amara flower'],
-  nori: ['porphyra', 'pyropia'],
-  nut: NUTS,
-  nuts: NUTS,
-  oat: ['avena sativa'],
-  olive: ['olea europaea'],
-  orange: ['citrus aurantium dulcis', 'citrus sinensis'],
-  palm: ['elaeis guineensis'],
-  patchouli: ['pogostemon cablin'],
-  peach: ['prunus persica'],
-  peanut: ['arachis hypogaea'],
-  pecan: ['carya illinoinensis', 'carya illinoensis'],
-  peppermint: ['mentha piperita'],
-  pistachio: ['pistacia vera'],
-  pomegranate: ['punica granatum'],
-  pumpkin: ['cucurbita pepo'],
-  rapeseed: ['brassica campestris', 'brassica napus'],
-  raspberry: ['rubus idaeus'],
-  'red algae': RED_ALGAE,
-  rice: ['oryza sativa'],
-  rose: ['rosa flower'],
-  'rose hip': ['rosa canina', 'rosa rubiginosa', 'rosa moschata'],
-  rosehip: ['rosa canina', 'rosa rubiginosa', 'rosa moschata'],
-  rosemary: ['rosmarinus officinalis'],
-  rye: ['secale cereale'],
-  safflower: ['carthamus tinctorius'],
-  sage: ['salvia officinalis'],
-  sandalwood: ['santalum'],
-  'sea buckthorn': ['hippophae rhamnoides'],
-  seaweed: SEAWEED,
-  sesame: ['sesamum indicum'],
-  shea: ['butyrospermum parkii'],
   soy: SOY,
   soya: SOY,
   soybean: SOY,
-  spearmint: ['mentha viridis', 'mentha spicata'],
-  spirulina: ['arthrospira'],
-  strawberry: ['fragaria'],
-  sunflower: ['helianthus annuus'],
-  'sweet almond': ['prunus amygdalus dulcis'],
-  tamanu: ['calophyllum inophyllum', 'calophyllum tacamahaca'],
-  'tea tree': ['melaleuca alternifolia'],
-  'tree nut': NUTS,
-  'tree nuts': NUTS,
-  turmeric: ['curcuma longa'],
-  'vitellaria paradoxa': ['butyrospermum parkii'],
-  wakame: ['undaria pinnatifida'],
-  walnut: ['juglans regia'],
-  wheat: ['triticum'],
-  'witch hazel': ['hamamelis virginiana'],
-  yeast: ['saccharomyces', 'faex'],
-  'ylang ylang': ['cananga odorata'],
+  'soy bean': SOY,
+  'soya bean': SOY,
+  gluten: ['triticum', 'wheat', 'hordeum', 'barley', 'malt', 'secale', 'rye'],
+  ...table(`
+abyssinian = crambe abyssinica
+acai, açaí = euterpe oleracea
+allspice = pimenta officinalis | pimenta dioica
+almond = prunus amygdalus | prunus dulcis
+aloe = aloe
+aloe vera = aloe barbadensis | aloe vera
+amla = phyllanthus emblica | emblica officinalis
+andiroba = carapa guaianensis | carapa guianensis
+angelica = angelica
+anise, aniseed = pimpinella anisum
+apple = pyrus malus | malus domestica | malus pumila | malus sylvestris
+apricot = prunus armeniaca
+arachis, groundnut = arachis hypogaea | peanut
+argan = argania spinosa
+arnica = arnica
+ashwagandha = withania somnifera
+avocado = persea gratissima | persea americana
+babassu = orbignya oleifera | orbignya speciosa | orbignya phalerata | orbignya martiana | attalea speciosa
+babchi, bakuchi = psoralea corylifolia
+balsam of peru, balsam peru, peru balsam = myroxylon pereirae
+balsam of tolu, balsam tolu, tolu balsam = myroxylon balsamum
+bamboo = bambusa | phyllostachys
+banana = musa
+baobab = adansonia
+barley = hordeum | malt
+basil = ocimum
+bay laurel, bay leaf, laurel = laurus nobilis
+benzoin = styrax benzoin | styrax tonkinensis
+bergamot = citrus aurantium bergamia | citrus bergamia
+bilberry = vaccinium myrtillus
+birch = betula
+bitter almond = prunus amygdalus amara
+bitter orange = citrus aurantium amara
+black cumin, black seed = nigella sativa
+black currant, blackcurrant = ribes nigrum | black currant
+black pepper = piper nigrum
+black tea, green tea, matcha, oolong tea, white tea = camellia sinensis
+black walnut = juglans nigra
+blackberry = rubus fruticosus
+bladder wrack, bladderwrack = fucus vesiculosus
+blue chamomile, german chamomile = chamomilla | matricaria recutita
+blue tansy = tanacetum annuum
+blueberry = vaccinium angustifolium | vaccinium corymbosum | vaccinium virgatum
+borage = borago officinalis
+brazil nut = bertholletia excelsa
+brazil nuts = bertholletia excelsa | brazil nut
+burdock = arctium
+buriti = mauritia flexuosa
+cacao, chocolate = theobroma cacao | cocoa
+cade = juniperus oxycedrus
+cajeput, cajuput = melaleuca leucadendron | melaleuca cajaputi
+calendula = calendula
+camellia = camellia japonica | camellia oleifera
+camomile, chamomile = chamomilla | matricaria recutita | anthemis nobilis
+candlenut = aleurites moluccanus
+canola = brassica campestris | brassica napus | rapeseed
+caraway = carum carvi
+cardamom = elettaria cardamomum
+carrageenan = chondrus crispus
+carrot = daucus carota
+cashew, cashew nuts = anacardium occidentale
+cassava, tapioca = manihot utilissima | manihot esculenta
+cayenne, chili, chili pepper, chilli = capsicum
+cedar, cedarwood = cedrus atlantica | cedrus deodara | cedrus libani | juniperus virginiana | juniperus mexicana | cupressus funebris
+celery = apium graveolens
+centella = centella
+cherry = prunus avium | prunus cerasus | prunus serotina
+cherry blossom, sakura = prunus serrulata | prunus yedoensis | prunus lannesiana | prunus speciosa
+chia = salvia hispanica
+cica, gotu kola, tiger grass = centella asiatica
+cilantro, coriander = coriandrum sativum
+cinnamon = cinnamomum cassia | cinnamomum zeylanicum | cinnamomum loureiroi | cinnamomum verum
+citronella = cymbopogon nardus | cymbopogon winterianus
+citrus = citrus
+clary sage = salvia sclarea
+clementine = citrus clementina
+clove = eugenia caryophyllus | eugenia caryophyllata | syzygium aromaticum
+cocoa = theobroma cacao
+cocoa bean = theobroma cacao seed
+coconut = cocos nucifera
+coffee = coffea
+coffee bean = coffea seed
+colloidal oatmeal, oat, oatmeal, oats = avena | oatmeal | oats
+comfrey = symphytum officinale
+copaiba = copaifera
+corn = zea mays
+corn mint, cornmint = mentha arvensis
+cornflower = centaurea cyanus
+cotton = gossypium | cottonseed
+cotton seed = gossypium seed | cottonseed
+cottonseed = gossypium seed
+cow milk = lac | milk | lactis lipida | lactis proteinum | butyris
+cranberry = vaccinium macrocarpon | vaccinium oxycoccos
+cucumber = cucumis sativus
+cumin = cuminum cyminum
+cupuacu, cupuaçu = theobroma grandiflorum
+cypress = cupressus sempervirens
+dandelion = taraxacum
+dill = anethum graveolens
+dulse = palmaria palmata | rhodymenia palmata
+echinacea = echinacea
+egg white = albumen
+elderberry = sambucus nigra fruit
+elderflower = sambucus nigra flower
+eucalyptus = eucalyptus
+evening primrose = oenothera biennis
+fennel = foeniculum vulgare
+feverfew = chrysanthemum parthenium
+fig = ficus carica
+filbert = corylus | hazelnut
+fir = abies alba | abies balsamea | abies pectinata | abies sachalinensis | abies sibirica | abies grandis | abies koreana
+flax = linum usitatissimum | linseed
+flax seed, flaxseed = linum usitatissimum seed | linseed
+frankincense, olibanum = boswellia | olibanum
+gardenia = gardenia
+garlic = allium sativum
+geranium = pelargonium
+ginger = zingiber officinale
+gingko, ginkgo = ginkgo
+goji = lycium barbarum | lycium chinense
+grape = vitis vinifera | vitis labrusca | vitis rotundifolia | grapeseed
+grape seed = vitis vinifera seed | grapeseed
+grapefruit = citrus paradisi | citrus grandis
+grapeseed = vitis vinifera seed | grape seed
+guava = psidium guajava
+hazelnut = corylus
+hemp = cannabis | hempseed
+hemp seed, hempseed = cannabis seed | hemp seed | hempseed
+henna = lawsonia inermis
+hibiscus = hibiscus
+hijiki = hizikia | sargassum fusiforme
+hinoki = chamaecyparis obtusa
+holy basil, tulsi = ocimum sanctum | ocimum tenuiflorum
+honeysuckle = lonicera
+horse chestnut = aesculus hippocastanum
+horsetail = equisetum
+illipe = shorea stenoptera
+immortelle = helichrysum
+irish moss, irish sea moss, sea moss = chondrus crispus | fucus crispus
+jasmine = jasminum
+jojoba = simmondsia chinensis
+juniper = juniperus communis
+juniper berry = juniperus communis fruit
+kaffir lime = citrus hystrix
+karanja, pongamia = pongamia
+karite, vitellaria paradoxa = butyrospermum parkii | shea
+kelp, sea kelp = laminaria | macrocystis | saccharina | ecklonia | nereocystis | lessonia | agarum | alaria | eisenia | kjellmaniella | postelsia
+kokum = garcinia indica
+kombu = laminaria | saccharina | kjellmaniella
+kukui = aleurites moluccanus | aleurites moluccana
+labdanum = cistus ladaniferus
+lavandin = lavandula hybrida | lavandula intermedia
+lavender = lavandula
+lemon = citrus limon | citrus limonum
+lemon balm = melissa officinalis
+lemon eucalyptus = eucalyptus citriodora
+lemon grass = cymbopogon citratus | cymbopogon schoenanthus | cymbopogon flexuosus | lemongrass
+lemon myrtle = backhousia citriodora
+lemon verbena = lippia citriodora | lippia citrodora
+lemongrass = cymbopogon citratus | cymbopogon schoenanthus | cymbopogon flexuosus
+licorice = glycyrrhiza
+lily = lilium
+lily of the valley = convallaria majalis
+lime = citrus aurantifolia | citrus latifolia
+linden = tilia
+linseed = linum usitatissimum seed
+liquorice = glycyrrhiza | licorice
+lotus = nelumbo nucifera | nelumbium speciosum
+macadamia, macadamia nuts = macadamia
+mace, nutmeg = myristica fragrans
+magnolia = magnolia
+maize = zea mays | corn
+mandarin = citrus reticulata | citrus nobilis | citrus deliciosa | citrus tangerina | citrus unshiu | citrus clementina
+mango = mangifera indica
+mangosteen = garcinia mangostana
+manuka = leptospermum scoparium
+maracuja, passion fruit, passionfruit = passiflora edulis | passiflora incarnata
+marigold = calendula officinalis | tagetes
+marjoram = origanum majorana
+marshmallow = althaea officinalis
+marula = sclerocarya birrea
+may chang = litsea cubeba
+meadowfoam = limnanthes alba
+meadowsweet = spiraea ulmaria
+melissa = melissa
+milk thistle = silybum marianum
+mimosa = acacia dealbata | acacia decurrens
+mint = mentha
+monoi, tiare = gardenia taitensis
+moringa = moringa
+mugwort = artemisia vulgaris | artemisia princeps | artemisia argyi | artemisia montana
+mulberry = morus
+mustard = brassica alba | brassica nigra | brassica juncea
+myrrh = commiphora myrrha | commiphora abyssinica
+myrtle = myrtus communis
+neem = melia azadirachta | azadirachta indica
+neroli = citrus aurantium flower
+nettle = urtica
+niaouli = melaleuca viridiflora | melaleuca quinquenervia
+noni = morinda citrifolia
+nori = porphyra | pyropia
+oak moss, oakmoss = evernia prunastri
+olive = olea europaea
+onion = allium cepa
+opopanax, opoponax = opopanax chironium | commiphora erythrea
+orange, sweet orange = citrus aurantium dulcis | citrus sinensis
+orange blossom, orange flower = citrus aurantium flower | citrus sinensis flower
+oregano = origanum vulgare | origanum compactum | origanum heracleoticum
+orris = iris florentina | iris germanica | iris pallida
+palm = elaeis
+palmarosa = cymbopogon martini
+papaya = carica papaya
+paprika = capsicum annuum
+parsley = petroselinum
+patchouli = pogostemon cablin
+pea, peas = pisum sativum
+peach = prunus persica
+peanut = arachis hypogaea
+pecan = carya illinoinensis | carya illinoensis
+pennyroyal = mentha pulegium | hedeoma pulegioides
+peony = paeonia
+peppermint = mentha piperita
+perilla = perilla
+petitgrain = citrus aurantium amara leaf | citrus aurantium leaf
+pine = pinus
+pine nut, pine nuts = pinus koraiensis seed | pinus pinea | pinus sibirica seed
+pineapple = ananas sativus
+pistachio = pistacia vera
+plantain = plantago major | plantago lanceolata | plantago asiatica
+plum = prunus domestica | prunus salicina
+pomegranate = punica granatum
+pomelo = citrus grandis | citrus maxima
+potato = solanum tuberosum
+prickly pear = opuntia ficus indica | opuntia tuna | opuntia vulgaris | opuntia humifusa | opuntia streptacantha | opuntia stricta
+pumpkin = cucurbita pepo | cucurbita maxima
+rapeseed = brassica campestris | brassica napus | canola
+raspberry = rubus idaeus
+rice = oryza sativa
+rock rose, rockrose = cistus
+rockweed = ascophyllum | fucus
+roman chamomile = anthemis nobilis
+rosa mosqueta, rose hip, rose hips, rosehip = rosa canina | rosa rubiginosa | rosa eglantaria | rosa moschata | rosa rugosa fruit | rosa rugosa seed | rosa multiflora fruit | rosa multiflora seed
+rose = rosa damascena | rosa centifolia | rosa gallica | rosa alba | rosa hybrid | rosa borboniana | rosa chinensis | rosa indica | rosa floribunda | rosa odorata | rosa luciae | rosa rugosa flower | rosa rugosa bud | rosa multiflora flower | rosa canina flower | rosa eglantaria flower | rosa davurica bud
+rose geranium = pelargonium graveolens | pelargonium roseum | pelargonium capitatum
+rose petal = rosa damascena flower | rosa centifolia flower | rosa gallica flower | rosa alba flower | rosa hybrid flower | rosa rugosa flower | rosa multiflora flower
+rosemary = rosmarinus officinalis | salvia rosmarinus
+rosewater = rosa damascena flower water | rosa centifolia flower water | rosa gallica flower water | rosa alba flower water | rosa rugosa flower water | rosa hybrid flower water
+rosewood = aniba rosaeodora | aniba rosodora
+rye = secale cereale
+sacha inchi = plukenetia volubilis
+safflower = carthamus tinctorius
+sage = salvia officinalis | salvia lavandulifolia | salvia triloba
+sandalwood = santalum album | santalum austrocaledonicum | santalum spicatum | santalum spicata | santalum paniculatum | fusanus spicatus
+saw palmetto = serenoa serrulata
+sea buckthorn, seabuckthorn = hippophae rhamnoides
+sea lettuce = ulva
+sesame = sesamum indicum
+shea = butyrospermum parkii
+spearmint = mentha viridis | mentha spicata
+spirulina = arthrospira
+spruce = picea
+st john's wort, st johns wort = hypericum perforatum
+star anise = illicium verum
+storax = liquidambar
+strawberry = fragaria
+sugar cane, sugarcane = saccharum officinarum | sugar cane
+sunflower = helianthus annuus
+sweet almond = prunus dulcis | prunus amygdalus sativa
+sweet potato = ipomoea batatas
+tamanu = calophyllum inophyllum | calophyllum tacamahaca
+tangerine = citrus tangerina | citrus reticulata | citrus nobilis
+tansy = tanacetum vulgare
+tea tree = melaleuca alternifolia
+thyme = thymus vulgaris | thymus zygis | thymus serpyllum | thymus serpillum | thymus citriodorus | thymus capitatus | thymus mastichina | thymus quinquecostatus
+tomato = solanum lycopersicum | lycopersicon esculentum
+tonka = dipteryx odorata
+tree moss, treemoss = evernia furfuracea
+tsubaki = camellia japonica
+turmeric = curcuma longa
+valerian = valeriana
+vanilla = vanilla
+vetiver = vetiveria
+violet = viola odorata
+wakame = undaria pinnatifida
+walnut = juglans
+watermelon = citrullus lanatus
+wheat = triticum
+willow = salix
+wintergreen = gaultheria
+witch hazel, witchhazel = hamamelis virginiana
+wormwood = artemisia absinthium
+yarrow = achillea millefolium
+yeast = saccharomyces | faex
+ylang, ylang ylang = cananga odorata
+yuzu = citrus junos
+`),
 };
 
 /**
@@ -188,14 +443,19 @@ export const PLANTS = {
 export const BROAD = new Set([
   'almond',
   'balsam of peru',
+  'balsam peru',
+  'peru balsam',
   'barley',
   'citrus',
   'coconut',
   'corn',
+  'cow milk',
   'dairy',
   'egg',
   'eggs',
+  'egg white',
   'gluten',
+  'groundnut',
   'maize',
   'milk',
   'nickel',
@@ -203,6 +463,8 @@ export const BROAD = new Set([
   'nut oil',
   'nuts',
   'oat',
+  'oats',
+  'oatmeal',
   'palm',
   'peanut',
   'rye',
@@ -210,6 +472,8 @@ export const BROAD = new Set([
   'soy',
   'soya',
   'soybean',
+  'soy bean',
+  'soya bean',
   'tree nut',
   'tree nut oil',
   'tree nuts',
@@ -220,7 +484,6 @@ export const BROAD = new Set([
 /** Other names of ingredients, by the names that labels print. */
 export const NAMES = {
   'acetylated wool fat': ['Acetylated Lanolin'],
-  'balsam of peru': ['Myroxylon Pereirae Resin', 'Myroxylon Pereirae Oil'],
   bha: ['BHA', 'Salicylic Acid'],
   'beta hydroxy acid': ['Salicylic Acid'],
   carmine: ['CI 75470', 'Cochineal'],
@@ -252,6 +515,8 @@ export const NAMES = {
   'ppg-2 myristyl propionate': ['PPG-2 Myristyl Ether Propionate'],
   sles: ['Sodium Laureth Sulfate'],
   sls: ['Sodium Lauryl Sulfate'],
+  'soy lecithin': ['Lecithin'],
+  'soya lecithin': ['Lecithin'],
   'stearic acid tea': ['TEA-Stearate'],
   talcum: ['Talc'],
   'theobroma butter': ['Theobroma Cacao Seed Butter'],
@@ -461,9 +726,9 @@ export const RELATIVES = [
   { of: ['tocopherol'], one: 'also a form of vitamin E', member: /\btocop|\btocotri/ },
 ];
 
-/** A blend that the label need not take apart, so it can contain any of these. */
 /** Salts and other names with the word that nobody who avoids the cleansing sulfates means. */
 export const NOT_SULFATES =
   /^(?:(?:aluminum|ammonium|barium|calcium|copper|ferric|ferrous|magnesium|manganese|potassium|sodium|zinc|glucosamine|dextran|(?:hydrolyzed )?sodium chondroitin) )+sulfate(?: hydrate)?$/;
 
+/** A blend that the label need not take apart, so it can contain any of the scent ingredients. */
 export const FRAGRANCE = /^(?:fragrances?|parfum|perfume|aroma)$/;
