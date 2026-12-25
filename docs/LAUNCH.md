@@ -5,8 +5,8 @@ the edit page then asks studios to write an email.
 
 ## 1. Look at a preview
 
-Open the deploy preview of the branch in Netlify. The settings are in `netlify.toml`, so remove
-different ones under **Project configuration → Build & deploy**, if there are any.
+Open a pull request for the branch. Netlify builds a deploy preview and links it there. The build
+settings are in `netlify.toml` and win over different ones in the Netlify dashboard.
 
 Make a studio page on the preview and check a label with it. Previews and the live site share one
 store, so delete the page afterwards from its edit link.
