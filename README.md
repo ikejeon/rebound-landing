@@ -1,82 +1,60 @@
-# Rebound Landing Page
+# Rebound website
 
-A modern, responsive landing page for Rebound, an AI-powered beauty discovery platform.
+The site at [rebound-ai.com](https://rebound-ai.com):
 
-## Project Overview
+- **The free checker** (`/`). Paste a label and see what it contains of the things you avoid. It
+  runs in the browser and sends nothing to a server.
+- **Rebound Studio** (`/studio/`). A skincare studio makes a checker page with its own avoid list,
+  name and logo at `/s/<page>`. It is free for 14 days, then a subscription through Stripe.
+- **Guides** (`/guides/`) to the names that labels use.
 
-This landing page is designed to:
-- Capture user waitlist signups
-- Explain Rebound's value proposition
-- Showcase Rebound's features and benefits
-- Help with affiliate program approvals
+The phone app and its API are in [rebound_V2](https://github.com/ikejeon/rebound_V2).
 
-## Tech Stack
+## Run it
 
-The landing page is built with:
-- HTML5
-- CSS3 (with CSS variables and modern layout techniques)
-- Vanilla JavaScript
-- Font Awesome for icons
-- Google Fonts (Inter)
+Needs Node 22 or later.
 
-## File Structure
-
-```
-rebound-landing/
-├── css/
-│   └── styles.css      # Main stylesheet
-├── img/                # Image assets folder
-├── js/
-│   └── script.js       # JavaScript functionality
-├── index.html          # Main HTML file
-└── README.md           # This documentation file
+```sh
+npm ci
+npm run dev   # http://localhost:8888, with the functions and a store in .netlify/
+npm test
 ```
 
-## Development
+There is no build step. Netlify serves `public/` and runs `netlify/functions/`; it runs the tests
+before each deploy. [docs/LAUNCH.md](docs/LAUNCH.md) lists what to set up once.
 
-To work on this project locally:
+## How it fits together
 
-1. Clone the repository
-2. Navigate to the `rebound-landing` directory
-3. Open `index.html` in your browser or use a local development server
+| Where | What |
+| --- | --- |
+| `public/js/engine.js`, `avoid.js` | Reads a label and compares it with a list, exactly as the Java backend does |
+| `public/js/checklist.js`, `everyday.js` | Adds the names that people write on lists of their own: "cocoa butter", "algae", "octyl palmitate" |
+| `public/js/worker.js`, `ask.js` | Run the checker away from the page |
+| `public/js/home.js` | The free checker |
+| `public/js/studio-page.js`, `studio-client.js` | A studio's page: its HTML, made on the server, and what it does in the browser |
+| `public/js/studio-builder.js`, `studio-offer.js`, `studio-edit.js` | Making and changing a page |
+| `public/js/plan.js` | The price and the trial. The pages repeat them as text, and a test compares the two |
+| `netlify/lib/studios.mjs` | All rules about pages, trials, subscriptions and counts |
+| `scripts/setup-stripe.mjs`, `scripts/studios.mjs` | Tools for whoever runs the site |
+| `archive/` | The old site. It isn't served |
 
-## Deployment Options
+### Names
 
-### Option 1: GitHub Pages (Free)
+`public/data/names.txt` comes from the reviewed ingredient names in rebound_V2, which describes how
+to make it. `tests/recorded-results.json` holds results that both checkers must give. When you
+change how names are matched, change both, and record the results again in rebound_V2.
 
-1. Push the `rebound-landing` directory to a GitHub repository
-2. Go to repository Settings > Pages
-3. Select the main branch and save
-4. Your site will be available at `https://yourusername.github.io/reponame`
+### Rules for the text
 
-### Option 2: Netlify (Free)
+- A page says "contains", "not found" or "couldn't be read". It never calls a product safe.
+- No testimonials, numbers or results that aren't real and documented.
+- Facts about ingredients and laws link to their source.
+- Whatever the site stores is in the privacy policy.
 
-1. Create an account on [Netlify](https://www.netlify.com/)
-2. Drag and drop the `rebound-landing` folder to Netlify's dashboard
-3. Your site will be deployed with a Netlify subdomain
-4. Connect your custom domain (rebound-ai.com) in the domain settings
+## Data
 
-### Option 3: Vercel (Free)
-
-1. Create an account on [Vercel](https://vercel.com/)
-2. Install Vercel CLI: `npm i -g vercel`
-3. Navigate to the `rebound-landing` directory
-4. Run `vercel` and follow the prompts
-5. Connect your custom domain (rebound-ai.com) in the project settings
-
-## Setting Up Your Domain
-
-To point rebound-ai.com to your deployed site:
-
-1. Access your domain registrar (where you purchased rebound-ai.com)
-2. Add DNS records pointing to your hosting provider
-   - For GitHub Pages: Create an A record pointing to GitHub's IP addresses
-   - For Netlify/Vercel: Create a CNAME record pointing to your deployment URL
-3. Follow your hosting provider's specific instructions for custom domains
-
-## Next Steps
-
-- Add actual product screenshots/mockups to the `img` directory
-- Set up a proper form submission endpoint for the waitlist and newsletter forms
-- Implement analytics (Google Analytics, Plausible, etc.)
-- Create social media accounts and update the links in the footer 
+Ingredient names are adapted from the European Commission's glossary
+([2022/677](http://data.europa.eu/eli/dec_impl/2022/677/oj), © European Union,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The font is
+[Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License), and
+`public/js/vendor/uqr.js` is [uqr](https://github.com/unjs/uqr) (MIT).
