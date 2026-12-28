@@ -28,7 +28,7 @@ const COMMANDS = {
           config.name,
           email,
           day(created),
-          status.pastDue ? 'payment failed' : status.state,
+          status.pastDue ? 'payment failed' : status.waiting ? 'waiting for payment' : status.state,
           until ? day(until) : '',
           latest ? `${latest.checks} in ${latest.month}` : '',
         ];
@@ -61,8 +61,7 @@ const COMMANDS = {
   async remove(studios, slug) {
     const studio = await studios.find(slug);
     if (!studio) throw new Refusal(404, `There is no page ${slug}.`);
-    const { paid, ends } = await studios.status(studio);
-    if (paid && !ends)
+    if ((await studios.status(studio)).renews)
       throw new Refusal(409, 'Someone pays for this page. Cancel the subscription in Stripe first.');
     await studios.erase(slug);
     return `${slug} is deleted.`;

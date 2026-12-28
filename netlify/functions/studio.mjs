@@ -39,16 +39,20 @@ export default (request, { params, ip }) =>
 /** What someone with the edit link sees. */
 async function view(studios, studio) {
   const { slug, config: page, email, trialEnds, updated } = studio;
-  const [{ state, pastDue, ends }, counts] = await Promise.all([
+  const [{ state, waiting, pastDue, ends, payer }, counts] = await Promise.all([
     studios.status(studio),
     studios.counts(slug),
   ]);
-  return { slug, config: page, email, trialEnds, updated, state, pastDue, ends, counts, pay: payLinks(studio) };
+  const pay = payLinks(slug, email, payer ?? email);
+  return { slug, config: page, email, trialEnds, updated, state, waiting, pastDue, ends, counts, pay };
 }
 
-/** Stripe's pages to subscribe and to manage a subscription; null until they are set up. */
-function payLinks({ slug, email }) {
-  const { STUDIO_MONTHLY_LINK, STUDIO_YEARLY_LINK, STUDIO_PORTAL_LINK } = process.env;
+/**
+ * Stripe's pages to subscribe and to manage a subscription; null until they are set up. Without
+ * the webhook's secret, a payment would not turn the page on, so nothing is sold.
+ */
+function payLinks(slug, email, payer) {
+  const { STUDIO_MONTHLY_LINK, STUDIO_YEARLY_LINK, STUDIO_PORTAL_LINK, STRIPE_WEBHOOK_SECRET } = process.env;
   const link = (address, details) => {
     if (!address) return null;
     const url = new URL(address);
@@ -57,8 +61,8 @@ function payLinks({ slug, email }) {
   };
   const buyer = { client_reference_id: slug, prefilled_email: email };
   return {
-    monthly: link(STUDIO_MONTHLY_LINK, buyer),
-    yearly: link(STUDIO_YEARLY_LINK, buyer),
-    portal: link(STUDIO_PORTAL_LINK, { prefilled_email: email }),
+    monthly: link(STRIPE_WEBHOOK_SECRET && STUDIO_MONTHLY_LINK, buyer),
+    yearly: link(STRIPE_WEBHOOK_SECRET && STUDIO_YEARLY_LINK, buyer),
+    portal: link(STUDIO_PORTAL_LINK, { prefilled_email: payer }),
   };
 }

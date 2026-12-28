@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { openStudios } from '../netlify/lib/stores.mjs';
-import { NEW_PAGES_A_DAY, NEW_PAGES_EACH, Studios, slugFor } from '../netlify/lib/studios.mjs';
+import { subscriptionNews } from '../netlify/lib/stripe.mjs';
+import { NEW_PAGES_A_DAY, NEW_PAGES_EACH, Studios, network, slugFor } from '../netlify/lib/studios.mjs';
 import { PLAN } from '../public/js/plan.js';
 import { loadFunctions, openStore } from '../scripts/dev.mjs';
 
@@ -343,6 +344,72 @@ test('a cancelled subscription ends, even when Stripe’s last message is lost',
   await studios.subscription('sub_1', time, { status: 'canceled' });
   await studios.subscription('sub_1', time, { status: 'active' });
   assert.equal((await status()).state, 'paused');
+});
+
+test('the page for the subscription opens for the address that paid', async () => {
+  const made = await make();
+  await stripe('checkout.session.completed', { ...bought(made.slug), customer_details: { email: 'jane@example.com' } });
+  const read = async () => (await call('GET', `/api/studio/${made.slug}`, undefined, made.key)).json();
+  process.env.STUDIO_PORTAL_LINK = 'https://billing.stripe.com/p/login/test';
+  try {
+    await call('PUT', `/api/studio/${made.slug}`, { ...PAGE, email: 'new@example.com' }, made.key);
+    assert.match((await read()).pay.portal, /prefilled_email=jane%40example\.com$/);
+  } finally {
+    delete process.env.STUDIO_PORTAL_LINK;
+  }
+});
+
+test('nothing is sold while payments could not be reported', async () => {
+  delete process.env.STRIPE_WEBHOOK_SECRET;
+  try {
+    assert.equal((await make()).pay.monthly, null);
+  } finally {
+    process.env.STRIPE_WEBHOOK_SECRET = SECRET;
+  }
+});
+
+test('a subscription that Stripe can still charge keeps the page', async () => {
+  const { slug, key } = await studios.create(PAGE);
+  await studios.subscription('sub_1', time, { status: 'active', slug });
+  for (const status of ['unpaid', 'paused', 'incomplete']) {
+    await studios.subscription('sub_1', ++time, { status });
+    const { live, paid, waiting } = await studios.status(await studios.find(slug));
+    assert.deepEqual([live, paid, waiting], [true, false, true], status);
+    await assert.rejects(studios.remove(slug, key), { status: 409 });
+  }
+  time += 400 * DAY;
+  assert.equal((await studios.status(await studios.find(slug))).live, false);
+  assert.deepEqual(await studios.cleanUp(), []);
+  await studios.subscription('sub_1', time, { status: 'canceled' });
+  assert.equal((await studios.status(await studios.find(slug))).waiting, false);
+  await studios.remove(slug, key);
+});
+
+test('test payments count only while the site has test links', async () => {
+  const made = await make();
+  const state = async () => (await (await call('GET', `/api/studio/${made.slug}`, undefined, made.key)).json()).state;
+  const body = { type: 'checkout.session.completed', livemode: false, created: 1, data: { object: bought(made.slug) } };
+  const [id, at, news] = subscriptionNews(body);
+  await studios.subscription(id, at, news);
+  assert.equal(await state(), 'paid');
+  const link = process.env.STUDIO_MONTHLY_LINK;
+  process.env.STUDIO_MONTHLY_LINK = 'https://buy.stripe.com/live';
+  try {
+    assert.equal(await state(), 'trial');
+  } finally {
+    process.env.STUDIO_MONTHLY_LINK = link;
+  }
+});
+
+test('one connection counts as one sender', () => {
+  assert.equal(network('192.0.2.1'), '192.0.2.1');
+  assert.equal(network('::ffff:192.0.2.1'), '::ffff:192.0.2.1');
+  assert.equal(network('2001:db8:1:2:3:4:5:6'), '2001:db8:1:2');
+  assert.equal(network('2001:0db8:1:2::9'), '2001:db8:1:2');
+  assert.equal(network('2001:db8::9'), '2001:db8:0:0');
+  assert.notEqual(network('2001:db8:1:2::9'), network('2001:db8:1:3::9'));
+  assert.equal(network('::1'), '::1');
+  assert.equal(network(''), '');
 });
 
 test('a page that is paid for while old ones are deleted is kept', async () => {

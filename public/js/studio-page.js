@@ -59,7 +59,7 @@ ${SCAN_TIP}
 ${contact.length ? `<section class="studio-contact"><h2>Questions about a product?</h2><ul>${contact.join('')}</ul></section>` : ''}
 </main>
 <footer class="studio-foot">
-<p>${escape(name)} wrote this list. The page only compares names. It isn’t medical advice and can’t tell how your skin will react. The labels you check stay on your device.</p>
+<p>${escape(name)} wrote this list. The page only compares names. It isn’t medical advice and can’t tell how your skin will react. The labels you check stay on your device. ${escape(name)} sees how many were checked and which names on the list came up, but not by whom.</p>
 <p><a href="/" target="_blank">Checker by Rebound</a> · <a href="/privacy-policy" target="_blank">Privacy</a> · <a href="/contact" target="_blank">Report this page</a></p>
 </footer>
 </div>`;

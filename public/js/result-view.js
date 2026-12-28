@@ -155,7 +155,8 @@ export function showResult(section, summary, options) {
 function finding({ text, kind, reasons }, number, own, notes) {
   const [first, ...others] = reasons;
   const rest = others.map((other) => other.avoided);
-  const said = reasons.map(({ avoided }) => notes.get(avoided)).filter(Boolean);
+  const names = reasons.flatMap(({ avoided, also = [] }) => [avoided, ...also]);
+  const said = [...new Set(names.map((name) => notes.get(name)).filter(Boolean))];
   return h(
     'li',
     { class: kind, id: `finding-${number}` },

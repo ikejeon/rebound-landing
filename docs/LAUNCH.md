@@ -35,10 +35,12 @@ Merge the branch. Then check on the live site that:
    another site already, such as a preview; `--move` changes them.
 3. Set the four values in Netlify under **Environment variables**, and deploy again. The secret key
    itself doesn't go to Netlify.
-4. Make a studio page, subscribe with the card number 4242 4242 4242 4242, and wait for the edit
+4. Until step 5, visitors see the test checkout too, so do the rest in one go. Make a studio page,
+   subscribe with the card number 4242 4242 4242 4242, and wait for the edit
    page to say that the subscription is active. Then cancel in the customer portal, and check that
    the edit page shows until when the page works. Delete the test page.
-5. Do steps 2 to 4 again with the live key and a real card. Refund yourself in Stripe.
+5. Do steps 2 to 4 again with the live key and a real card. Refund yourself in Stripe. With the live
+   links, subscriptions from the test no longer keep a page on.
 
 In Stripe, also turn on emails for successful payments, refunds, failed payments and upcoming
 renewals (**Settings → Billing → Subscriptions and emails**). Some states require a notice before a
@@ -67,6 +69,8 @@ pages. It needs `NETLIFY_SITE_ID` (**Project configuration → General**) and `N
 | "I lost my edit link" | Check that they write from the email address of the page (`list` shows it), then `link <page>` and send them the result |
 | "I paid, but the page is off" | They paid without the link from their edit page. Find the subscription in Stripe, then `attach <sub_…> <page>` |
 | `list` names subscriptions that pay for no page | Someone paid without a page, or for one that is deleted. Ask them, then `attach` or refund |
+| `list` says "waiting for payment" | A bank payment is on its way, or Stripe gave up on the card but kept the subscription. The page can't be deleted until the subscription is cancelled |
+| "Stripe doesn't send me a login link" | They paid with another email address, or have two pages with one. Find them in Stripe and send a portal link from there |
 | A refund | Refund the payment and cancel the subscription in Stripe. The page follows by itself |
 | A studio needs more time | `extend <page> <days>` |
 | A page breaks the terms | Cancel and refund in Stripe if it is paid, then `remove <page>` |

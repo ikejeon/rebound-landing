@@ -8,7 +8,7 @@ export const LIMITS = {
   lists: 5,
   listName: 40,
   items: 500,
-  itemName: 100,
+  itemName: 200,
   note: 200,
   links: 2,
   linkLabel: 40,

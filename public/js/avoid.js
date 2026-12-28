@@ -148,17 +148,22 @@ export class Checker {
    * - `same`: the label prints the avoided name; `alias`: it prints another name for it
    * - `group`: it lists members of an avoided group
    * - `related`: an entry only contains the words; `misread`: it may be a misspelling
+   *
+   * `also` has the later names in `avoided` that mean the same ingredient.
    */
   check(label, avoided) {
     const result = this.names.read(label);
     const findings = [];
-    const seen = new Set();
+    const seen = new Map();
     for (const text of avoided) {
       const identity = this.names.identity(text);
-      if (seen.has(identity)) continue;
-      seen.add(identity);
-      for (const finding of this.findings(text.trim(), result))
-        findings.push({ avoided: text.trim(), ...finding });
+      if (seen.has(identity)) {
+        for (const finding of seen.get(identity)) finding.also = [...(finding.also ?? []), text.trim()];
+        continue;
+      }
+      const found = this.findings(text.trim(), result).map((finding) => ({ avoided: text.trim(), ...finding }));
+      seen.set(identity, found);
+      findings.push(...found);
     }
     return { ...result, findings, verdict: verdict(result, findings, avoided) };
   }

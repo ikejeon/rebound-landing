@@ -5,6 +5,7 @@ import { startBuilder } from './studio-builder.js';
 import { renderSVG } from './vendor/uqr.js';
 
 const PAGES = 'rebound-studios';
+const PAID = 'rebound-studio-paid';
 const DAY = 24 * 60 * 60 * 1000;
 const main = $('#main');
 const params = new URLSearchParams(location.search);
@@ -13,6 +14,8 @@ const day = (time) =>
 
 let slug = '';
 let key = '';
+// In case that the browser refuses to remember.
+let paidAt = null;
 
 class Refused extends Error {
   constructor({ message, problems }, status) {
@@ -53,6 +56,16 @@ function keep(name) {
 function forget() {
   const others = (memory.get(PAGES) ?? []).filter((page) => page.slug !== slug || page.key !== key);
   memory.set(PAGES, others);
+}
+
+/**
+ * Whether Stripe sent this browser back from a payment that it has not reported yet. Kept for
+ * longer than a visit, so that nobody is asked to pay twice.
+ */
+const hasPaid = () => Date.now() - (paidAt ?? memory.get(PAID)?.[slug] ?? 0) < 7 * DAY;
+function notePayment(time) {
+  paidAt = time;
+  memory.set(PAID, { ...memory.get(PAID), [slug]: time });
 }
 
 async function open() {
@@ -126,7 +139,8 @@ function editLink(edit, email) {
   );
 }
 
-function showPlan(plan, { state, pastDue, ends, trialEnds, pay }) {
+function showPlan(plan, { state, waiting, pastDue, ends, trialEnds, pay }) {
+  if (state === 'paid' && hasPaid()) notePayment(0);
   const left = Math.max(1, Math.ceil((trialEnds - Date.now()) / DAY));
   const subscribe = pay.monthly
     ? h(
@@ -138,13 +152,24 @@ function showPlan(plan, { state, pastDue, ends, trialEnds, pay }) {
       )
     : h('p', {}, 'To subscribe, write to ', h('a', { href: `mailto:${SUPPORT}` }, SUPPORT), '.');
   const manage = pay.portal
-    ? h('p', {}, h('a', { href: pay.portal }, 'Change your card, see invoices or cancel'))
+    ? h('p', {}, h('a', { href: pay.portal }, 'Change your card, see invoices or cancel'), h('br'), h('span', { class: 'small' }, `Stripe sends a login link to the email address that you paid with. If that doesn’t work, write to ${SUPPORT}.`))
     : h('p', {}, 'To change or cancel your subscription, write to ', h('a', { href: `mailto:${SUPPORT}` }, SUPPORT), '.');
   const box = (kind, title, ...rest) =>
     h('div', { class: `verdict ${kind}` }, h('h2', {}, title), rest);
+  // Neither of these may offer to subscribe again.
+  const pending = waiting
+    ? [
+        box('check', 'Your subscription is waiting for a payment', h('p', {}, 'Bank payments can take a few days. If your card was refused, change it here.')),
+        manage,
+      ]
+    : state !== 'paid' &&
+      hasPaid() && [
+        box('check', 'Your payment isn’t confirmed yet', h('p', {}, `You don’t need to pay again. Reload in a few minutes. If it stays like this, write to ${SUPPORT}.`)),
+      ];
+  const works = state === 'paused' ? 'Until then, the page is switched off.' : `The page works until ${day(trialEnds)} in any case.`;
   fill(
     plan,
-    ...{
+    ...(pending ? [...pending, h('p', {}, works)] : {
       trial: () => [
         box('', `Free until ${day(trialEnds)}`, h('p', {}, `${plural(left, 'day')} left. Without a subscription the page switches off then, and we keep it for ${PLAN.keptDays} days.`)),
         subscribe,
@@ -159,13 +184,14 @@ function showPlan(plan, { state, pastDue, ends, trialEnds, pay }) {
           : box('clear', ends ? `Cancelled. Your page works until ${day(ends)}` : 'Your subscription is active'),
         manage,
       ],
-    }[state](),
+    }[state]()),
   );
   plan.className = 'stack';
 }
 
 /** Stripe reports a payment a moment after it sends the customer back. */
 async function waitForPayment(plan, studio) {
+  if (studio.state !== 'paid') notePayment(Date.now());
   history.replaceState(null, '', location.pathname + location.hash);
   for (let i = 0; studio.state !== 'paid' && i < 20; i++) {
     if (!i) fill(plan, h('p', { class: 'verdict' }, 'Thank you. Waiting for the payment to be confirmed…'));
@@ -173,10 +199,6 @@ async function waitForPayment(plan, studio) {
     studio = await request('GET').catch(() => studio);
   }
   showPlan(plan, studio);
-  if (studio.state !== 'paid')
-    plan.prepend(
-      h('p', { class: 'verdict check' }, `The payment isn’t confirmed yet. Reload in a few minutes. If it stays like this, write to ${SUPPORT}.`),
-    );
 }
 
 function sharing(link, config) {

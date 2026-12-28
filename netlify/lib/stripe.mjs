@@ -28,6 +28,7 @@ function timeOf({ type, created }) {
 export function subscriptionNews(event) {
   const { type } = event;
   const object = event.data.object;
+  const test = event.livemode === false;
   if (type === 'checkout.session.completed') {
     if (object.mode !== 'subscription' || !object.subscription) return null;
     return [
@@ -38,6 +39,9 @@ export function subscriptionNews(event) {
         status: object.payment_status === 'unpaid' ? null : 'active',
         slug: object.client_reference_id,
         customer: idOf(object.customer),
+        // Buyers can change the address that the page suggested. Stripe knows them by this one.
+        email: object.customer_details?.email ?? null,
+        test,
       },
     ];
   }
@@ -50,6 +54,7 @@ export function subscriptionNews(event) {
         status: type.endsWith('.deleted') ? 'canceled' : object.status,
         ends: ends && ends * 1000,
         customer: idOf(object.customer),
+        test,
       },
     ];
   }

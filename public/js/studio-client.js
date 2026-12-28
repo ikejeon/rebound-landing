@@ -63,7 +63,7 @@ export function startStudio({ slug, name, email, phone, lists }, counts) {
     const about = title + '\n' + label.value.trim();
     if (!counts || about === counted) return;
     counted = about;
-    const found = summary.found.flatMap((entry) => entry.reasons.map((r) => r.avoided));
+    const found = summary.found.flatMap((entry) => entry.reasons.flatMap((r) => [r.avoided, ...(r.also ?? [])]));
     fetch(`/api/checks/${slug}`, {
       method: 'POST',
       body: JSON.stringify({ verdict, found }),
@@ -139,7 +139,7 @@ export function startStudio({ slug, name, email, phone, lists }, counts) {
       h(
         'p',
         { class: 'small' },
-        `Check your whole routine, then share it${email || phone ? ` with ${name}` : ''}. Nothing is sent until you send it.`,
+        `Check your whole routine, then share it${email || phone ? ` with ${name}` : ''}. The products stay on your device until you send them.`,
       ),
       dropped && h('p', { class: 'small' }, `Only the last ${MOST_PRODUCTS} products are kept here.`),
       h('ol', { class: 'product-list' }, rows),

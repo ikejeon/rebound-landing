@@ -4,6 +4,9 @@ import { test } from 'node:test';
 import { ListChecker } from '../public/js/checklist.js';
 import { Names, words } from '../public/js/engine.js';
 import { NAMES, PLANTS } from '../public/js/everyday.js';
+import { listItems } from '../public/js/list-items.js';
+import { LIMITS } from '../public/js/studio-config.js';
+import { summarize } from '../public/js/summary.js';
 
 const names = Names.parse(readFileSync(new URL('../public/data/names.txt', import.meta.url), 'utf8'));
 const checker = new ListChecker(names);
@@ -121,4 +124,33 @@ test('a long list is checked without a noticeable wait', () => {
   const started = performance.now();
   checker.check(label, list);
   assert.ok(performance.now() - started < 2000);
+});
+
+test('two names of one ingredient on a list are both remembered', () => {
+  const { found } = summarize(checker.check('Water, Parfum', ['Fragrance', 'Parfum', 'Glycerin']));
+  assert.equal(found.length, 1);
+  const [{ avoided, also }] = found[0].reasons;
+  assert.deepEqual([avoided, also], ['Fragrance', ['Parfum']]);
+});
+
+test('a group that is too long for one name becomes its members', () => {
+  const short = 'Formaldehyde releasers (DMDM hydantoin, quaternium-15, imidazolidinyl urea, diazolidinyl urea, bronopol)';
+  const long = short.replace(')', ', methenamine, sodium hydroxymethylglycinate, 1,2-hexanediol, benzylhemiformal, 5-bromo-5-nitro-1,3-dioxane)');
+  assert.deepEqual(listItems(short), [short]);
+  const items = listItems(`Shea butter\n2. ${long}`);
+  assert.equal(items.length, 12);
+  assert.ok(items.includes('Formaldehyde releasers') && items.includes('1,2-hexanediol'));
+  for (const list of [listItems(short), items]) {
+    assert.ok(list.every((name) => name.length <= LIMITS.itemName));
+    assert.equal(checker.check('Water, DMDM Hydantoin', list).verdict, 'avoid');
+  }
+});
+
+test('foods that labels can hide are never called clear', () => {
+  const eaten = ['Milk', 'Eggs', 'Fish', 'Shellfish', 'Crustaceans', 'Tree nuts', 'Peanuts', 'Wheat', 'Soybeans', 'Sesame', 'Seafood', 'Bovine'];
+  for (const food of eaten) {
+    const { found, broad, unknown } = summarize(checker.check('Water, Collagen, Glycerin', [food]));
+    assert.ok(found.length || broad.length || unknown.length, food);
+  }
+  assert.equal(checker.check('Water, Glucosamine HCl', ['Shellfish']).verdict, 'avoid');
 });

@@ -2,6 +2,7 @@
 import { ask, NO_CHECKER } from './ask.js';
 import { $, copy, fill, h, memory, plural } from './dom.js';
 import { showResult } from './result-view.js';
+import { LIMITS } from './studio-config.js';
 
 const SAVED = 'rebound-avoid';
 const MOST = 100;
@@ -52,7 +53,7 @@ function change(names) {
 }
 
 function add(names) {
-  const fresh = names.map((name) => name.trim().slice(0, 100)).filter(Boolean);
+  const fresh = names.map((name) => name.trim().slice(0, LIMITS.itemName).trim()).filter(Boolean);
   change([...avoided, ...fresh.filter((name, i) =>
     ![...avoided, ...fresh.slice(0, i)].some((other) => same(other, name)))]);
 }
@@ -137,15 +138,16 @@ entry.addEventListener('input', async () => {
     fill($('#names'), names.map((name) => h('option', { value: name })));
 });
 $('#share').addEventListener('click', ({ target }) =>
-  copy(`${location.origin}/#avoid=${avoided.map(encodeURIComponent).join(',')}`, target),
+  copy(`${location.origin}/#${new URLSearchParams(avoided.map((name) => ['avoid', name]))}`, target),
 );
 
-// A link can bring a list, as those in the guides do. What follows the # isn't sent to the server.
-const brought = new URLSearchParams(location.hash.slice(1)).get('avoid');
+// A link can bring a list, as those in the guides do: #avoid=Parabens&avoid=1,2-Hexanediol. What
+// follows the # isn't sent to the server.
+const brought = new URLSearchParams(location.hash.slice(1)).getAll('avoid');
 const saved = memory.get(SAVED);
 avoided = Array.isArray(saved) ? saved.filter((name) => typeof name === 'string').slice(0, MOST) : [];
-if (brought) {
-  add(brought.split(',').slice(0, MOST));
+if (brought.length) {
+  add(brought);
   history.replaceState(null, '', location.pathname);
 }
 show();

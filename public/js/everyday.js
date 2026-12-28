@@ -422,7 +422,7 @@ sea buckthorn, seabuckthorn = hippophae rhamnoides
 sea lettuce = ulva
 sesame = sesamum indicum
 shea = butyrospermum parkii
-shellfish = chitosan | chitin | shrimp | oyster
+crustacean, crustaceans, shell fish, shellfish = chitosan | chitin | glucosamine | shrimp | oyster
 spearmint = mentha viridis | mentha spicata
 spirulina = arthrospira
 spruce = picea
@@ -480,14 +480,20 @@ export const BROAD = new Set([
   'peru balsam',
   'peruvian balsam',
   'barley',
+  'bovine',
+  'canola',
   'citrus',
   'coconut',
   'corn',
+  'cottonseed',
   'cow milk',
+  'crustacean',
+  'crustaceans',
   'dairy',
   'egg',
   'eggs',
   'egg white',
+  'fish',
   'gluten',
   'groundnut',
   'maize',
@@ -501,13 +507,19 @@ export const BROAD = new Set([
   'oatmeal',
   'palm',
   'peanut',
+  'rapeseed',
+  'rice',
   'rye',
+  'salmon',
   'sesame',
+  'shell fish',
+  'shellfish',
   'soy',
   'soya',
   'soybean',
   'soy bean',
   'soya bean',
+  'sunflower',
   'tree nut',
   'tree nut oil',
   'tree nuts',
