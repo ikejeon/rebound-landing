@@ -381,7 +381,9 @@ test('a subscription that Stripe can still charge keeps the page', async () => {
   assert.equal((await studios.status(await studios.find(slug))).live, false);
   assert.deepEqual(await studios.cleanUp(), []);
   await studios.subscription('sub_1', time, { status: 'canceled' });
-  assert.equal((await studios.status(await studios.find(slug))).waiting, false);
+  // The edit page offers to subscribe again when a payment was reported, even one that failed.
+  const { waiting, reported } = await studios.status(await studios.find(slug));
+  assert.deepEqual([waiting, reported], [false, 1]);
   await studios.remove(slug, key);
 });
 

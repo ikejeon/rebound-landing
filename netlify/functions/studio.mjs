@@ -39,12 +39,12 @@ export default (request, { params, ip }) =>
 /** What someone with the edit link sees. */
 async function view(studios, studio) {
   const { slug, config: page, email, trialEnds, updated } = studio;
-  const [{ state, waiting, pastDue, ends, payer }, counts] = await Promise.all([
+  const [{ state, waiting, reported, pastDue, ends, payer }, counts] = await Promise.all([
     studios.status(studio),
     studios.counts(slug),
   ]);
   const pay = payLinks(slug, email, payer ?? email);
-  return { slug, config: page, email, trialEnds, updated, state, waiting, pastDue, ends, counts, pay };
+  return { slug, config: page, email, trialEnds, updated, state, waiting, reported, pastDue, ends, counts, pay };
 }
 
 /**

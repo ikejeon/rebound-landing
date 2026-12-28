@@ -5,6 +5,8 @@ import { startBuilder } from './studio-builder.js';
 import { renderSVG } from './vendor/uqr.js';
 
 const PAGES = 'rebound-studios';
+// The page that someone went to Stripe for, and the payments that Stripe has not reported yet.
+const PAYING = 'rebound-studio-paying';
 const PAID = 'rebound-studio-paid';
 const DAY = 24 * 60 * 60 * 1000;
 const main = $('#main');
@@ -15,7 +17,7 @@ const day = (time) =>
 let slug = '';
 let key = '';
 // In case that the browser refuses to remember.
-let paidAt = null;
+let paid = null;
 
 class Refused extends Error {
   constructor({ message, problems }, status) {
@@ -40,11 +42,13 @@ function notice(title, ...content) {
   fill(main, h('div', { class: 'article' }, h('h1', {}, title), content));
 }
 
-/** The page from the link, or the last one that this browser has edited. */
+/** The page from the link, the one that was just paid for, or the last one that this browser has edited. */
 function chosen() {
   const [, fromSlug, fromKey] = /^#([a-z\d-]+)\.([\w-]+)$/i.exec(location.hash) ?? [];
   if (fromSlug) return { slug: fromSlug, key: fromKey };
-  return (memory.get(PAGES) ?? [])[0] ?? null;
+  const pages = memory.get(PAGES) ?? [];
+  const paying = params.has('paid') && memory.get(PAYING);
+  return pages.find((page) => page.slug === paying?.slug) ?? pages[0] ?? null;
 }
 
 function keep(name) {
@@ -60,12 +64,17 @@ function forget() {
 
 /**
  * Whether Stripe sent this browser back from a payment that it has not reported yet. Kept for
- * longer than a visit, so that nobody is asked to pay twice.
+ * longer than a visit, so that nobody is asked to pay twice. `reported` is how many subscriptions
+ * Stripe has reported: once there is one more, the server knows better, also when it failed.
  */
-const hasPaid = () => Date.now() - (paidAt ?? memory.get(PAID)?.[slug] ?? 0) < 7 * DAY;
-function notePayment(time) {
-  paidAt = time;
-  memory.set(PAID, { ...memory.get(PAID), [slug]: time });
+function hasPaid({ reported }) {
+  const note = paid ?? memory.get(PAID)?.[slug];
+  return Boolean(note) && Date.now() - note.at < 7 * DAY && reported <= note.reported;
+}
+
+function notePayment(note) {
+  paid = note;
+  memory.set(PAID, { ...memory.get(PAID), [slug]: note });
 }
 
 async function open() {
@@ -139,15 +148,16 @@ function editLink(edit, email) {
   );
 }
 
-function showPlan(plan, { state, waiting, pastDue, ends, trialEnds, pay }) {
-  if (state === 'paid' && hasPaid()) notePayment(0);
+function showPlan(plan, studio) {
+  const { state, waiting, reported, pastDue, ends, trialEnds, pay } = studio;
+  const toStripe = () => memory.set(PAYING, { slug, reported });
   const left = Math.max(1, Math.ceil((trialEnds - Date.now()) / DAY));
   const subscribe = pay.monthly
     ? h(
         'div',
         { class: 'actions' },
-        h('a', { class: 'button', href: pay.monthly }, `Subscribe for $${PLAN.monthly} a month`),
-        pay.yearly && h('a', { class: 'button quiet', href: pay.yearly }, `$${PLAN.yearly} a year`),
+        h('a', { class: 'button', href: pay.monthly, onclick: toStripe, onauxclick: toStripe }, `Subscribe for $${PLAN.monthly} a month`),
+        pay.yearly && h('a', { class: 'button quiet', href: pay.yearly, onclick: toStripe, onauxclick: toStripe }, `$${PLAN.yearly} a year`),
         h('p', { class: 'small' }, 'Renews each month or year until you cancel. Paying by the year saves two months.'),
       )
     : h('p', {}, 'To subscribe, write to ', h('a', { href: `mailto:${SUPPORT}` }, SUPPORT), '.');
@@ -156,6 +166,10 @@ function showPlan(plan, { state, waiting, pastDue, ends, trialEnds, pay }) {
     : h('p', {}, 'To change or cancel your subscription, write to ', h('a', { href: `mailto:${SUPPORT}` }, SUPPORT), '.');
   const box = (kind, title, ...rest) =>
     h('div', { class: `verdict ${kind}` }, h('h2', {}, title), rest);
+  const notPaid = () => {
+    notePayment(null);
+    showPlan(plan, studio);
+  };
   // Neither of these may offer to subscribe again.
   const pending = waiting
     ? [
@@ -163,37 +177,38 @@ function showPlan(plan, { state, waiting, pastDue, ends, trialEnds, pay }) {
         manage,
       ]
     : state !== 'paid' &&
-      hasPaid() && [
+      hasPaid(studio) && [
         box('check', 'Your payment isn’t confirmed yet', h('p', {}, `You don’t need to pay again. Reload in a few minutes. If it stays like this, write to ${SUPPORT}.`)),
+        h('p', {}, h('button', { type: 'button', class: 'link-button', onclick: notPaid }, 'I haven’t paid for this page')),
       ];
   const works = state === 'paused' ? 'Until then, the page is switched off.' : `The page works until ${day(trialEnds)} in any case.`;
-  fill(
-    plan,
-    ...(pending ? [...pending, h('p', {}, works)] : {
-      trial: () => [
-        box('', `Free until ${day(trialEnds)}`, h('p', {}, `${plural(left, 'day')} left. Without a subscription the page switches off then, and we keep it for ${PLAN.keptDays} days.`)),
-        subscribe,
-      ],
-      paused: () => [
-        box('avoid', 'Your page is switched off', h('p', {}, `Subscribe to switch it on again, unchanged. We delete it ${PLAN.keptDays} days after it was switched off.`)),
-        subscribe,
-      ],
-      paid: () => [
-        pastDue
-          ? box('check', 'Your last payment failed', h('p', {}, 'The page still works. Update your card to keep it on.'))
-          : box('clear', ends ? `Cancelled. Your page works until ${day(ends)}` : 'Your subscription is active'),
-        manage,
-      ],
-    }[state]()),
-  );
+  const views = {
+    trial: () => [
+      box('', `Free until ${day(trialEnds)}`, h('p', {}, `${plural(left, 'day')} left. Without a subscription the page switches off then, and we keep it for ${PLAN.keptDays} days.`)),
+      subscribe,
+    ],
+    paused: () => [
+      box('avoid', 'Your page is switched off', h('p', {}, `Subscribe to switch it on again, unchanged. We delete it ${PLAN.keptDays} days after it was switched off.`)),
+      subscribe,
+    ],
+    paid: () => [
+      pastDue
+        ? box('check', 'Your last payment failed', h('p', {}, 'The page still works. Update your card to keep it on.'))
+        : box('clear', ends ? `Cancelled. Your page works until ${day(ends)}` : 'Your subscription is active'),
+      manage,
+    ],
+  };
+  fill(plan, pending ? [...pending, h('p', {}, works)] : views[state]());
   plan.className = 'stack';
 }
 
 /** Stripe reports a payment a moment after it sends the customer back. */
 async function waitForPayment(plan, studio) {
-  if (studio.state !== 'paid') notePayment(Date.now());
-  history.replaceState(null, '', location.pathname + location.hash);
-  for (let i = 0; studio.state !== 'paid' && i < 20; i++) {
+  const paying = memory.get(PAYING);
+  const before = paying?.slug === slug ? paying.reported : studio.reported;
+  if (studio.state !== 'paid') notePayment({ at: Date.now(), reported: before });
+  history.replaceState(null, '', `${location.pathname}#${slug}.${key}`);
+  for (let i = 0; hasPaid(studio) && studio.state !== 'paid' && i < 20; i++) {
     if (!i) fill(plan, h('p', { class: 'verdict' }, 'Thank you. Waiting for the payment to be confirmed…'));
     await new Promise((resolve) => setTimeout(resolve, 2000));
     studio = await request('GET').catch(() => studio);

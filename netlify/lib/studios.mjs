@@ -204,6 +204,8 @@ export class Studios {
       // A bank payment is on its way, or Stripe gave up on a card but keeps the subscription.
       waiting: !paid && open.length > 0,
       renews: open.some(({ ends }) => !ends),
+      // How many subscriptions Stripe has reported for the page, those that ended included.
+      reported: known.length,
       payer: [...live, ...open, ...known].find(({ email }) => email)?.email ?? null,
       pastDue: paid && live.every(({ status }) => status === 'past_due'),
       // Set when the subscription was cancelled and runs until the end of what was paid.
